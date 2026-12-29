@@ -278,8 +278,8 @@ bool pc_parse(Pc* p, char* line) {
     return true;
 }
 
-static const uint8_t set_default[SetCount] = {0, 0, 0, 0, 0, 1, 1, 1, 1, 3, 3, 3, 3, 1, 1, 0, 1, 2, 1, 1, 1, 0, 1, 1, 1, 1, 0, 2, 1, 1, 2, 1, 1, 1, 1, 1, 2, 3, 2, 2, 3, 1, 1, 1};
-static const uint8_t set_choices[SetCount] = {3, 2, 3, 3, 2, 2, 2, 2, 2, 6, 6, 5, 5, 2, 2, 3, 2, 4, 2, 3, 2, 2, 2, SAVERS + 1, 4, 3, 2, 6, 6, 3, 4, 2, 2, 2, 2, 2, 3, 5, 5, 5, 5, 2, 2, 2};
+static const uint8_t set_default[SetCount] = {0, 0, 0, 0, 0, 1, 1, 1, 1, 3, 3, 3, 3, 1, 1, 0, 1, 2, 1, 1, 1, 0, 1, 1, 1, 1, 0, 2, 1, 1, 2, 1, 1, 1, 1, 1, 2, 3, 2, 2, 3, 1, 1, 1, 0};
+static const uint8_t set_choices[SetCount] = {3, 2, 3, 3, 2, 2, 2, 2, 2, 6, 6, 5, 5, 2, 2, 3, 2, 4, 2, 3, 2, 2, 2, SAVERS + 1, 4, 3, 2, 6, 6, 3, 4, 2, 2, 2, 2, 2, 3, 5, 5, 5, 5, 2, 2, 2, 2};
 
 void pc_defaults(Pc* p) {
     memcpy(p->set, set_default, sizeof(p->set));
@@ -302,7 +302,7 @@ static const uint8_t folder_rows[FOLDERS][17] = {
     {SetLight, SetDark, SetFlip, SetBoot, SetSaver, SetSaverAfter, SetShow, SetNone},
     {SetTemps, SetReturn, SetGame, SetNone},
     {SetSpeed, SetLimit, SetTurns, SetRoute, SetShift, SetShake, SetLean, SetCrash, SetCracks, SetFire, SetWater, SetSmoke, SetPlace, SetBrakes, SetBrakeHot, SetBrakeCritical, SetNone},
-    {SetZOpen, SetSwap, SetSwapLight, SetZAlert, SetZHealth, SetZHunger, SetZThirst, SetZTired, SetZRemind, SetNone},
+    {SetZOpen, SetSwap, SetSwapLight, SetZTemps, SetZAlert, SetZHealth, SetZHunger, SetZThirst, SetZTired, SetZRemind, SetNone},
     {SetLow, SetWarn, SetBuzz, SetFlash, SetMessage, SetRed, SetCpuTemp, SetGpuTemp, SetCpuUse, SetGpuUse, SetTest, SetNone},
 };
 

@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include "color.h"
 
-#define APP_VERSION "8.2"
+#define APP_VERSION "8.3"
 // How long the start-up screen stays, in tenths of a second, about. A bit longer with the line about temperatures.
 #define BOOT_FRAMES(p) ((p)->temps[0] ? 44 : 38)
 #define PAGES 11
@@ -124,6 +124,7 @@ typedef enum {
     SetZRemind, // small tips, like a bandage that has to be changed
     SetSwap, // Smart Swap: goes to the screen that matters most right now, see zomb_swap
     SetSwapLight, // and flashes the light
+    SetZTemps, // F, or C if it's 1. Only for Project Zomboid.
     SetCount,
     SetTest = SetCount, // a button at the end of the list, not a setting
     SetShow, // also a button: the screen saver right now
@@ -495,6 +496,9 @@ typedef struct {
     uint8_t alert; // one bit for each
     uint8_t sky, days; // the weather now, and how many days are known
     int16_t air, wind, dawn, dusk;
+    bool planned;
+    int16_t wet_from, wet_to; // in how many hours it rains, 0 if it does already, and -1 for not at all
+    uint8_t wet_kind;
     struct {
         int8_t kind, low, high, from;
     } day[5];

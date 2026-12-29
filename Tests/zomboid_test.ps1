@@ -13,7 +13,7 @@ $maps = Join-Path $tmp 'game/media/maps/Muldraugh, KY'; [void](New-Item -ItemTyp
 [IO.File]::WriteAllText("$maps/streets.xml", '<streets version="1"><street name="Main St" width="8"><points><point x="9000.0" y="9800.0"/><point x="12000.0" y="9800.0"/></points></street><street name="Oak St" width="6.5"><points><point x="10950.0" y="9000"/><point x="10950" y="9900.5"/><point x="11000" y="9950"/></points></street></streets>')
 [IO.File]::WriteAllText("$maps/worldmap-annotations.lua", 'symbolsAPI:addUntranslatedText("MapLabel_WestPoint", "text-town", 11654, 6864) x("MapLabel_Muldraugh", "text-town", 10754, 9926)')
 $body = (@('60,9,30') + @('100,0,0') * 15 + '55,1056,300') -join '|'
-function Text([int]$n, [string]$known = ('f' * 256), [string]$more = '') { "PCSCANPZ|1|$n|42.23.0|0|0|0`nSTAT|88|42|10|33|95|12|0|0|0|0|0|0|370|97|140`nLIFE|200|37|14|5|9|7`nMOOD|002000001000000000000000`nBODY|$body`nDO|2|240|77|52|220|Caf$([char]0xE9) *guide*`nPOS|10900|9800|1|90|1`nCAR|11000|9000`nKNOWN|10368|9280|$known`nNOTE|10910|9800|`nNOTE|10950|9810|loot here`nDAY|0|1|16|27|-1|-1`nDAY|1|6|-15|24|14|22`nSKY|0|243|12|55|354|1230|Summer`nSKILL|5|50|Fitness`nSKILL|0|25|Long Blunt`n${more}END|$n`n" }
+function Text([int]$n, [string]$known = ('f' * 256), [string]$more = '') { "PCSCANPZ|1|$n|42.23.0|0|0|0`nSTAT|88|42|10|33|95|12|0|0|0|0|0|0|370|97|140`nLIFE|200|37|14|5|9|7`nMOOD|002000001000000000000000`nBODY|$body`nDO|2|240|77|52|220|Caf$([char]0xE9) *guide*`nPOS|10900|9800|1|90|1`nCAR|11000|9000`nKNOWN|10368|9280|$known`nNOTE|10910|9800|`nNOTE|10950|9810|loot here`nDAY|0|1|16|27|-1|-1`nDAY|1|6|-15|24|14|22`nNEXT|24|30|4`nSKY|0|243|12|55|354|1230|Summer`nSKILL|5|50|Fitness`nSKILL|0|25|Long Blunt`n${more}END|$n`n" }
 Check 'half a file is ignored' (-not (Read-ZombText (Text 5).Substring(0, 300))) ''
 Check 'a whole one is not' (Read-ZombText (Text 5)) ''; Check 'the same one again is no news' (-not (Read-ZombText (Text 5))) ''
 $script:zombMap = Import-ZombMap $maps; Check 'the streets' ($script:zombMap.Pieces.Count -eq 3 -and $script:zombMap.Towns[0][0] -eq 'West Point') "$($script:zombMap.Pieces.Count) pieces"
@@ -24,7 +24,7 @@ Check 'the body' ($n.b[0] -ceq ('z,b,3c00091e' + '64000000' * 15 + '370420ff')) 
 Check 'reading' ($n.a[0] -match '^z,a,2,240,77,52,220,Cafe? guide$') $n.a[0]
 Check 'the place, with north up' ($n.p[0] -eq 'z,p,10900,-9800,90,1,1,11000,-9000') $n.p[0]
 Check 'street and town' ($n.n[0] -eq 'z,n,Main St, Muldraugh') $n.n[0]
-Check 'weather' ($n.w[0] -eq 'z,w,0,243,12,55,354,1230,Summer' -and $n.d1[0] -eq 'z,d,1,6,-15,24,14,22') "$($n.w[0]) $($n.d1[0])"
+Check 'weather' ($n.w[0] -eq 'z,w,0,243,12,55,354,1230,Summer' -and $n.d1[0] -eq 'z,d,1,6,-15,24,14,22' -and $n.e[0] -eq 'z,e,24,30,4') "$($n.w[0]) $($n.d1[0])"
 Check 'time' ($n.l[0] -eq 'z,l,200,37,845,66') $n.l[0]
 Check 'skills' ($n.k1[0] -eq 'z,k,1,2,0,25,Long Blunt') $n.k1[0]
 Check 'your own notes' ($n.y0[0] -eq 'z,y,0,2,10910,-9800,' -and $n.y1[0] -eq 'z,y,1,2,10950,-9810,loot here') $n.y1[0]

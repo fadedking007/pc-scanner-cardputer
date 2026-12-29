@@ -771,6 +771,7 @@ static const char* set_value(const Pc* p, int s, char* t, size_t n) {
     uint8_t v = p->set[s];
     if(s == SetLight) return light[v];
     if(s == SetTemps) return temps[v];
+    if(s == SetZTemps) return temps[v + 1];
     if(s == SetFlip) return flip[v];
     if(s == SetSpeed) return speeds[v];
     if(s == SetReturn) return back[v];
@@ -816,7 +817,7 @@ static void page_settings(Canvas* c, const Pc* p) {
         "Dark screen",
 #endif
          "Temps in", "Auto-flip", "Warnings", "- Buzz", "- Flash", "- Message",
-        "- Red light", "- CPU temp", "- GPU temp", "- CPU use", "- GPU use", "Boot screen", "Game mode", "Speed in", "Shift light", "Codes return", "Low battery", "Tach shake", "Crash shake", "Coordinates", "Speed limit", "Screen saver", "Starts after", "Turn alerts", "Route opens map", "Brakes hot at", "Brakes critical", "Brake alerts", "Lean and bumps", "Cracked screen", "Fire on screen", "Water on screen", "Smoke and leaks", "Opens by itself", "Alerts", "- Health below", "- Hunger from", "- Thirst from", "- Tired from", "Tips", "Smart Swap", "- Flash light", "Test warning", "Show it now"};
+        "- Red light", "- CPU temp", "- GPU temp", "- CPU use", "- GPU use", "Boot screen", "Game mode", "Speed in", "Shift light", "Codes return", "Low battery", "Tach shake", "Crash shake", "Coordinates", "Speed limit", "Screen saver", "Starts after", "Turn alerts", "Route opens map", "Brakes hot at", "Brakes critical", "Brake alerts", "Lean and bumps", "Cracked screen", "Fire on screen", "Water on screen", "Smoke and leaks", "Opens by itself", "Alerts", "- Health below", "- Hunger from", "- Thirst from", "- Tired from", "Tips", "Smart Swap", "- Flash light", "Temps in", "Test warning", "Show it now"};
     static const char* const folders[FOLDERS] = {"Screen", "PC and games", "BeamNG", "Zomboid", "PC warnings"};
     static const char* const titles[FOLDERS + 1] = {"SETTINGS", "SCREEN", "PC", "BEAMNG", "ZOMBOID", "WARNINGS"};
     char t[40];

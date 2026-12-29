@@ -39,8 +39,8 @@ param([switch]$Background)
 
 $ErrorActionPreference = 'SilentlyContinue'
 $None = -1
-$version = '8.2'
-$appVersion = '8.2'   # the app that comes with it. It only changes when the app does
+$version = '8.3'
+$appVersion = '8.3'   # the app that comes with it. It only changes when the app does
 $source = 'https://raw.githubusercontent.com/fadedking007/pc-scanner-cardputer/main/'
 
 # Only one copy at a time
@@ -1891,6 +1891,7 @@ function Get-ZombNews {
     if ($d.MOOD) { $news.m = @("z,m,$($d.MOOD)", 6) }
     if ($d.LIFE) { $f = [int[]]$d.LIFE.Split('|'); $news.l = @("z,l,$($f[0]),$($f[1]),$($f[2] * 60 + $f[3]),$([int]$script:game.Played)", 10) }
     if ($d.SKY) { $f = $d.SKY.Split('|'); if ($f.Count -eq 7) { $news.w = @("z,w,$($f[0..5] -join ','),$(Get-Plain $f[6] 14)", 8) } }
+    if ("$($d.NEXT)" -match '^-?\d{1,4}\|-?\d{1,4}\|\d$') { $news.e = @("z,e,$($d.NEXT.Replace('|', ','))", 10) }
     foreach ($s in $d.DAY) { $news["d$($s.Substring(0, 1))"] = @("z,d,$($s.Replace('|', ','))", 20) }
     $n = 0
     foreach ($s in $d.SKILL) { $f = $s.Split('|'); $news["k$n"] = @("z,k,$n,$($d.SKILL.Count),$($f[0]),$($f[1]),$(Get-Plain $f[2] 15)", 40); $n++ }

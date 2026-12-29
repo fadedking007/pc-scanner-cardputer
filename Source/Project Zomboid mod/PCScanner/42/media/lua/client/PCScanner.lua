@@ -22,7 +22,8 @@
 --   NOTE|x|y|text (what you put on the game's own map yourself)
 --   SKILL|level|progress 0-100|name
 --   SKY|kind|temperature x10|wind in km/h|humidity 0-100|sunrise|sunset (minutes)|season
---   DAY|0 is today|kind|coldest|warmest|from which hour|until which hour (-1 if it stays dry), see WEATHER
+--   DAY|0 is today|kind|coldest|warmest|-1|-1, see WEATHER
+--   NEXT|in how many hours it starts to rain (0 if it's here, -1 if it stays dry)|in how many hours it's over|kind
 --   END|number
 
 local FILE = "live.txt"
@@ -237,26 +238,75 @@ local function cover(clouds, fog)
   return fog and 3 or clouds > 0.7 and 2 or clouds > 0.35 and 1 or 0
 end
 
--- The same forecast that the weather channel on the radio reads from
+-- Bad weather comes in fronts that can take days, but they have parts, and it's dry in some of them. This is what each part
+-- brings. 0 and 4 are the light rain at the start and the end. 9 isn't here because that's a dry break.
+local PARTS = {[0] = 4, [1] = 4, [2] = 5, [3] = 6, [4] = 4, [5] = 4, [6] = 4, [7] = 8, [8] = 9, [11] = 6}
+
+-- Every wet part from now on, in hours from now. The front that's here now says when its parts begin. The forecast has the ones
+-- after it, and the game never starts one before the last one is over.
+local function wetParts(sky, days)
+  local time = getGameTime()
+  local age, hour, list, free = time:getWorldAgeHours(), time:getTimeOfDay(), {}, -1000
+  local function add(front, move)
+    local all = front:getWeatherStages()
+    for i = 0, all:size() - 1 do
+      local s = all:get(i)
+      local from, to, id = s:getStageStart() + move, s:getStageEnd() + move, s:getStageID()
+      if PARTS[id] and to > 0 then list[#list + 1] = {from = math.max(0, from), to = to, kind = PARTS[id], light = id == 0 or id == 4} end
+      free = math.max(free, to)
+    end
+  end
+  local here = sky:getWeatherPeriod()
+  if here and here:isRunning() and here:getWeatherStages():size() > 0 then add(here, -age) end
+  for n = -4, 4 do
+    local d = days:getForecast(n)
+    local front = d and d:isWeatherStarts() and d:getWeatherPeriod()
+    if front and front:getWeatherStages():size() > 0 then
+      local from = n * 24 + d:getWeatherStartTime() - hour
+      -- On a server your game doesn't know about the front that's here, so there the forecast has to do
+      if from >= free and (from > 0 or isClient()) then add(front, from - front:getWeatherStages():get(0):getStageStart()) end
+    end
+  end
+  return list, hour
+end
+
+-- The same plan that the weather channel on the radio reads from
 local function skyLines()
   local sky = getClimateManager and getClimateManager()
   if not sky then return "" end
   local days, today = sky:getClimateForecaster(), nil
   local text = {}
+  local wet, hour = {}, 0
+  if days then wet, hour = wetParts(sky, days) end
+  local cold = {}
   for n = 0, 4 do
     local d = days and days:getForecast(n)
     if d then
       if n == 0 then today = d end
-      local wet = d:isWeatherStarts() and d or d:getWeatherOverlap()
-      local kind, from, to = cover(d:getCloudiness():getTotalMean(), d:isHasFog()), -1, -1
-      if wet then
-        local cold = d:isChanceOnSnow()
-        kind = wet:isHasBlizzard() and 8 or wet:isHasTropicalStorm() and 9 or cold and 7 or wet:isHasStorm() and 6 or wet:isHasHeavyRain() and 5 or 4
-        if d:isWeatherStarts() then from, to = whole(d:getWeatherStartTime()), whole(d:getWeatherEndTime()) end
+      cold[n] = d:isChanceOnSnow() and d:getTemperature():getTotalMean() < 0
+      local kind, worst, hours = cover(d:getCloudiness():getTotalMean(), d:isHasFog()), 0, 0
+      for _, w in ipairs(wet) do
+        local long = math.min(w.to, n * 24 + 24 - hour) - math.max(w.from, n * 24 - hour)
+        if long > 0 and not w.light then
+          hours = hours + long
+          if long >= 1 then worst = math.max(worst, w.kind) end
+        end
       end
-      text[#text + 1] = string.format("DAY|%d|%d|%d|%d|%d|%d", n, kind, whole(d:getTemperature():getTotalMin()), whole(d:getTemperature():getTotalMax()), from, to)
+      -- A short shower doesn't make it a rainy day, but a storm does
+      if worst >= 6 or (worst > 0 and hours >= 3) then kind = worst < 6 and cold[n] and 7 or worst
+      elseif hours > 0 and kind < 2 then kind = 2 end
+      text[#text + 1] = string.format("DAY|%d|%d|%d|%d|-1|-1", n, kind, whole(d:getTemperature():getTotalMin()), whole(d:getTemperature():getTotalMax()))
     end
   end
+  -- When it starts, or when it stops if it's here already. Breaks of less than 2 hours don't count.
+  local from, to, worst = -1, -1, 0
+  for _, w in ipairs(wet) do
+    if from >= 0 and w.from > to + 2 then break end
+    if from < 0 then from = w.from end
+    to, worst = math.max(to, w.to), math.max(worst, w.kind)
+  end
+  if worst > 0 and worst < 6 and cold[math.floor((from + hour) / 24)] then worst = 7 end
+  if days then text[#text + 1] = string.format("NEXT|%d|%d|%d", math.ceil(from), math.ceil(to), worst) end
   local kind = cover(sky:getCloudIntensity(), sky:getFogIntensity() > 0.3)
   local now = sky:getWeatherPeriod()
   if sky:isSnowing() then kind = now and now:isBlizzard() and 8 or 7

@@ -228,6 +228,12 @@ void zomb_line(Pc* p, const char* s) {
         z->wind = v[2];
         z->dawn = v[4];
         z->dusk = v[5];
+    } else if(kind == 'e') {
+        if(numbers(&s, v, 3) != 3 || *s || v[2] < 0 || v[2] > 9) return;
+        z->wet_from = v[0];
+        z->wet_to = v[1];
+        z->wet_kind = v[2];
+        z->planned = true;
     } else if(kind == 'd') {
         if(numbers(&s, v, 6) != 6 || *s || v[0] < 0 || v[0] > 4 || v[1] < 0 || v[1] > 9) return;
         z->day[v[0]].kind = v[1];
@@ -389,7 +395,7 @@ static void home(Canvas* c, const Pc* p) {
                 percent(t, sizeof(t), z->stat[from[i]]);
             else if(i == 7 && z->stat[ZsTemp] < 0)
                 percent(t, sizeof(t), -1);
-            else if(i == 7 && p->set[SetTemps] != 2)
+            else if(i == 7 && !p->set[SetZTemps])
                 snprintf(t, sizeof(t), "%d.%d F", (z->stat[ZsTemp] * 9 / 5 + 320) / 10, (z->stat[ZsTemp] * 9 / 5 + 320) % 10);
             else if(i == 7)
                 snprintf(t, sizeof(t), "%ld.%ld C", (long)z->stat[ZsTemp] / 10, (long)z->stat[ZsTemp] % 10);
@@ -623,7 +629,7 @@ static void sky_icon(Canvas* c, int x, int y, int k, int kind, bool night, uint3
 }
 
 static int warm(const Pc* p, int c10) { // whole degrees, in what the settings say
-    return p->set[SetTemps] == 2 ? (c10 + (c10 < 0 ? -5 : 5)) / 10 : (c10 * 9 / 5 + 320 + 5) / 10;
+    return p->set[SetZTemps] ? (c10 + (c10 < 0 ? -5 : 5)) / 10 : (c10 * 9 / 5 + 320 + 5) / 10;
 }
 
 // Right-aligned, with a short minus so that there's room next to the picture
@@ -645,27 +651,26 @@ static void weather(Canvas* c, const Pc* p) {
     const bool night = z->dawn >= 0 && (z->clock < z->dawn || z->clock > z->dusk);
     sky_icon(c, 1, 12, 2, z->sky, night, p->frame);
     canvas_set_font(c, FontPrimary);
-    snprintf(t, sizeof(t), "%d %s", warm(p, z->air), p->set[SetTemps] == 2 ? "C" : "F");
+    snprintf(t, sizeof(t), "%d %s", warm(p, z->air), p->set[SetZTemps] ? "C" : "F");
     ui_right(c, 126, 21, t);
     ui_fit(c, 37, 21, 86 - canvas_string_width(c, t), night && !z->sky ? "Clear" : names[z->sky]);
     canvas_set_font(c, FontSecondary);
     snprintf(t, sizeof(t), p->set[SetSpeed] == 2 ? "Wind %d km/h" : "Wind %d mph", p->set[SetSpeed] == 2 ? z->wind : z->wind * 62 / 100);
     canvas_draw_str(c, 37, 30, t);
-    // When the next bad weather starts
+    // When it starts to rain, or when it's over
+    const char* what = z->wet_kind == 7 || z->wet_kind == 8 ? "Snow" : z->wet_kind > 5 ? "Storm" : "Rain";
     t[0] = 0;
-    for(int i = 0; i < z->days && !t[0]; i++) {
-        const int kind = z->day[i].kind, from = z->day[i].from;
-        if(kind < 4 || from < 0 || (!i && from * 60 <= z->clock)) continue;
-        const char* what = kind == 7 ? "Snow" : kind == 4 || kind == 5 ? "Rain" : "Storm";
-        const int hours = i * 24 + from - z->clock / 60;
-        if(hours < 1)
-            snprintf(t, sizeof(t), "%s very soon", what);
-        else if(hours < 48)
-            snprintf(t, sizeof(t), "%s in %d hour%s", what, hours, hours == 1 ? "" : "s");
-        else
-            snprintf(t, sizeof(t), "%s in %d days", what, hours / 24);
-    }
-    ui_fit(c, 37, 39, 90, t[0] ? t : z->sky >= 4 ? "Dry after this" : "It stays dry");
+    if(z->sky >= 4 && (!z->planned || z->wet_from))
+        snprintf(t, sizeof(t), "Coming down now");
+    else if(z->planned && z->wet_from < 0)
+        snprintf(t, sizeof(t), "Dry for 4 days");
+    else if(z->planned && !z->wet_from)
+        snprintf(t, sizeof(t), z->sky >= 4 ? "%s ends in %d h" : "%s on and off, %d h", what, z->wet_to);
+    else if(z->planned && z->wet_from < 48)
+        snprintf(t, sizeof(t), "%s in %d hour%s", what, z->wet_from, z->wet_from == 1 ? "" : "s");
+    else if(z->planned)
+        snprintf(t, sizeof(t), "%s in %d days", what, (z->wet_from + 12) / 24);
+    ui_fit(c, 37, 39, 90, t);
     INK(c, GREY);
     canvas_draw_line(c, 0, 41, 127, 41);
     PLAIN(c);

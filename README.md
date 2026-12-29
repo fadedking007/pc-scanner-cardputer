@@ -207,7 +207,7 @@ Press up and down to switch screens, or `1` to `7` to jump to one:
 - **Survivor:** health, hunger, thirst and tiredness, and what needs doing first. Press Enter for endurance, pain, stress, panic, boredom, sadness, sickness, temperature, wetness and load, and again for your moods.
 - **Body:** every injury, such as bleeding, cuts, bites, burns, fractures, glass and infected wounds, and whether the bandage is dirty. Press Enter to go to the next injured part.
 - **Doing:** the title and page of what you're reading, or what else you're busy with, with about how long is left. Also the time, your kills and how long you've been playing.
-- **Weather:** now, the next four days with highs and lows, and when the next rain, snow or storm starts. It's the forecast that the game already made, so it's a bit of a cheat.
+- **Weather:** now, the next four days with highs and lows, and when the next rain, snow or storm starts or ends, in game hours. A day gets a rain icon if it rains for 3 hours or more. It's the plan that the game already made, so it's a bit of a cheat. It's in °F, and you can pick °C with **Temps in** in the settings, under **Zomboid**.
 - **Map:** the streets around you, your notes from the game's map, and your car. Enter zooms, and hold Enter to look around with the arrows.
 - **Skills:** levels, and how far you are to the next one.
 - **Checklist:** hold Enter to tick something off. To write your own, right-click the orange gauge near the clock and pick **Zomboid checklist...**.
@@ -331,6 +331,7 @@ To look for one right away, right-click the orange gauge near the clock and pick
 
 | Version | |
 |---|---|
+| **8.3** | The Zomboid forecast is right now: it showed rain on too many days. Temperatures in °F there, unless you pick °C |
 | **8.2** | The time left while exercising in Zomboid is right now |
 | **8.1** | Smart Swap for Zomboid: jumps to what matters and flashes the light. Zombies killed and more on the GG screen |
 | **8.0** | Project Zomboid: health, injuries, books, map, skills, checklist and a weather forecast |

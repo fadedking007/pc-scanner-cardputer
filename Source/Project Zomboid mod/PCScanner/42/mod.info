@@ -4,6 +4,6 @@ author=fadedking007
 description=Shows your character on the little screen next to your PC, through PC Scanner: health, moods, injuries, what you're doing, your skills and the map. It only reads. It never changes your character or the game.
 poster=poster.png
 icon=poster.png
-modversion=8.2
+modversion=8.3
 versionMin=42.13
 url=https://github.com/fadedking007/pc-scanner
