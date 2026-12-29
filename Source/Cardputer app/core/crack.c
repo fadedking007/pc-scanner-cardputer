@@ -98,6 +98,7 @@ void crack_line(Pc* p, const char* s) {
     int32_t damage, life;
     if(!pc_read_int(&s, &damage) || *s++ != ',' || !pc_read_int(&s, &life) || *s || damage < 0) return;
     // Being repaired without a reset counts too
+    if(g->known && life != g->life) fx_clear(&d->fx);
     if(!g->known || life != g->life || damage < g->damage * 9 / 10) heal(g);
     g->known = true;
     g->life = life;
@@ -184,17 +185,19 @@ void crack_walk(const Glass* g, uint32_t clock, CrackLine line, void* to) {
 // ---------- for a screen with only black ----------
 
 static void dot(uint8_t* dots, int x, int y) {
-    if(x >= 0 && y >= 0 && x < 128 && y < 64) dots[y * 16 + x / 8] |= 1 << x % 8;
+    // Two by two, to match the other effects
+    if(x >= 0 && y >= 0 && x < 128 && y < 64)
+        for(int i = 0; i < 2; i++) dots[(y / 2 * 2 + i) * 16 + x / 8] |= 3 << x % 8 / 2 * 2;
 }
 
 static void dot_line(void* to, float x1, float y1, float x2, float y2, float deep) {
+    (void)deep; // everything is just as wide
     float dx = x2 - x1, dy = y2 - y1, ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
     int n = 1 + (int)(ax > ay ? ax : ay);
     for(int i = 0; i <= n; i++) {
         float x = x1 + dx * i / n, y = y1 + dy * i / n;
         int px = (int)(x + 100.5f) - 100, py = (int)(y + 100.5f) - 100;
         dot(to, px, py);
-        if(deep > 0.5f) dot(to, px + (ay >= ax), py + (ay < ax)); // the middle of a big one is wide open
     }
 }
 

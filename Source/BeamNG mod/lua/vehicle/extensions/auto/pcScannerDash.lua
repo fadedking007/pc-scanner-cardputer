@@ -1053,6 +1053,102 @@ local function whole(x, scale)
   return math.floor(x * scale + 0.5)
 end
 
+-- ---------- fire and water ----------
+-- How much of the car burns, smokes or is under water, what leaks out of it, and how often it blew up or its engine broke.
+
+local fireTimer, fireRest, fireLogged, fireSaid, fireAge = 0, 0, false, "", 9
+local booms, pops, sinceBoom, wasDead = 0, 0, 9, nil
+local deadFor = 99 -- a broken engine smokes for a while
+local soaked -- some points all over the car
+
+local function findSoaked()
+  local all = {}
+  for _, n in pairs(v.data.nodes or {}) do
+    if type(n) == "table" and n.cid then all[#all + 1] = n.cid end
+  end
+  table.sort(all)
+  soaked = {}
+  local step = math.max(1, #all / 32)
+  for i = 1, #all, step do soaked[#soaked + 1] = all[math.floor(i)] end
+end
+
+-- What leaks right now: 1 is coolant, 2 is oil and 4 is gas. It stops when there's nothing left. 8 is for steam instead
+-- of smoke. The other number is how much smoke, 0 to 100.
+local function findLeaks()
+  local coolant, oil, gas, thick, steam = false, false, false, 0, 0
+  for _, d in ipairs(powertrain.getDevicesByCategory("engine") or {}) do
+    local t = d.type == "combustionEngine" and d.thermals
+    if t then
+      local known = type(t.debugData) == "table" and t.debugData.engineThermalData or nil
+      if known and known.coolantLeakRateOverall then
+        coolant = coolant or known.coolantLeakRateOverall > 0
+      else
+        coolant = coolant or broken("radiatorLeak")
+      end
+      local left = known and tonumber(known.oilMass)
+      oil = oil or ((broken("oilpanLeak") or broken("oilRadiatorLeak")) and (not left or left > 0.23))
+      local hot = tonumber(t.coolantTemperature) or 0
+      if hot == hot and hot > 108 then steam = math.max(steam, math.min(80, (hot - 100) * 3)) end
+      local runs = math.abs(tonumber(d.outputAV1) or 0) > 30
+      if runs and broken("pistonRingsDamaged") then thick = math.max(thick, 35) end
+      if runs and broken("headGasketDamaged") then steam = math.max(steam, 40) end
+    end
+  end
+  if broken("coolantOverheating") then steam = math.max(steam, 60) end
+  if broken("oilOverheating") then thick = math.max(thick, 30) end
+  if energyStorage and energyStorage.getStorages then
+    for _, s in pairs(energyStorage.getStorages() or {}) do
+      if s.type == "fuelTank" and (tonumber(s.currentLeakRate) or 0) > 0 and (tonumber(s.remainingVolume) or 1) > 0.05 then gas = true end
+    end
+  end
+  return (coolant and 1 or 0) + (oil and 2 or 0) + (gas and 4 or 0), thick, steam
+end
+
+-- "PCSCANFIRE|car|fire 0-100|water 0-100|explosions|broken engines|smoke 0-100|leaks"
+local function updateFire(dt)
+  local sum, huge, fumes = 0, false, 0
+  local blaze = rawget(_G, "fire")
+  for _, n in pairs(blaze and blaze.hotNodes or {}) do
+    local power, heat = tonumber(n.intensity) or 0, tonumber(n.temperature) or 0
+    if power > 10 then huge = true end -- that's when the game shows its big fireball
+    -- Hot parts that only smoke don't count
+    if power > 0.02 and heat >= (tonumber(n.flashPoint) or 0) * (1 - 0.5 * (tonumber(n.isVapor) or 0)) then
+      sum = sum + math.sqrt(math.min(power, 2))
+    elseif heat >= (tonumber(n.smokePoint) or 1e9) then
+      fumes = fumes + 1
+    end
+  end
+  if huge and sinceBoom > 1.5 then booms = booms + 1 end
+  sinceBoom = huge and 0 or sinceBoom + dt
+  fireTimer, fireAge = fireTimer + dt, fireAge + dt
+  deadFor = deadFor + dt
+  if fireTimer < 0.1 and not huge then return end
+  fireTimer = 0
+  local dead = false
+  for _, name in ipairs(codes[1]) do
+    if damageTracker.getDamage("engine", name) == true then dead = true end
+  end
+  if dead and wasDead == false then pops, deadFor = pops + 1, 0 end
+  wasDead = dead
+  if not soaked then findSoaked() end
+  local wet = 0
+  for _, cid in ipairs(soaked) do
+    if obj:inWater(cid) then wet = wet + 1 end
+  end
+  local level = sum > 0 and math.max(6, math.floor(100 * (1 - math.exp(-sum / 4)) + 0.5)) or 0
+  local leaks, thick, steam = findLeaks()
+  if dead then thick = math.max(thick, 65 * (1 - deadFor / 30)) end
+  -- Whole steps, so that it isn't sent all the time
+  if fumes > 0 then thick = math.max(thick, 20 + math.min(60, fumes * 8)) end
+  local smoke = math.floor(math.max(thick, steam) / 5 + 0.5) * 5
+  if steam > thick then leaks = leaks + 8 end
+  local said = string.format("PCSCANFIRE|%s|%d|%d|%d|%d|%d|%d", tostring(objectId), level,
+    #soaked > 0 and math.floor(wet * 100 / #soaked + 0.5) or 0, booms, pops, smoke, leaks)
+  if said == fireSaid and fireAge < 1 then return end
+  fireSaid, fireAge = said, 0
+  udp:sendto(said, "127.0.0.1", 4444)
+end
+
 local function send()
   local e = electrics.values
   local faults, engine = 0, on(e.checkengine)
@@ -1129,6 +1225,15 @@ local function step(dt)
       brakeLogged = true
     end
   end
+  fireRest = fireRest - dt
+  if fireRest <= 0 then
+    local ok, problem = pcall(updateFire, dt)
+    if not ok then
+      fireRest = 10
+      if not fireLogged then log("W", "pcScannerDash", "no fire or water: " .. tostring(problem)) end
+      fireLogged = true
+    end
+  end
   engineRest = engineRest - dt
   if engineRest <= 0 then
     local ok, problem = pcall(updateEngine, dt)
@@ -1171,6 +1276,7 @@ local function onReset()
   resets = resets + 1
   corners, brakeRest = nil, 0
   oilLeft, engineRest = 1, 0
+  fireRest, fireAge, sinceBoom, wasDead, deadFor = 0, 9, 9, nil, 99
   parts = {}
   jump = 0
   hit, calm, lastDamage, hurt, bump = 0, 1.5, 0, 9, 0

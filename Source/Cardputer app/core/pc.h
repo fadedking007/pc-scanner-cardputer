@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include "color.h"
 
-#define APP_VERSION "7.6"
+#define APP_VERSION "7.7"
 // How long the start-up screen stays, in tenths of a second, about. A bit longer with the line about temperatures.
 #define BOOT_FRAMES(p) ((p)->temps[0] ? 44 : 38)
 #define PAGES 10
@@ -111,6 +111,9 @@ typedef enum {
     SetBrakes, // say when one is critical on the other dashboard screens, 2 also buzzes
     SetLean, // the dashboard leans with the g-forces, and bumps and landings move it: 1 low, 2 med, 3 high
     SetCracks, // the screen cracks when the car gets damaged
+    SetFire, // it burns and blows up along with the car
+    SetWater, // and fills with water
+    SetSmoke, // smoke, and what leaks out of it
     SetCount,
     SetTest = SetCount, // a button at the end of the list, not a setting
     SetShow, // also a button: the screen saver right now
@@ -334,6 +337,21 @@ typedef struct {
 #endif
 } Glass;
 
+#define BOOM_MS 2300 // the whole car
+#define POP_MS 1300 // only the engine
+#define LEAKS 3 // coolant, oil and gas
+
+typedef struct {
+    bool known; // the PC has said something about it
+    bool boom, pop; // going on right now
+    bool steam; // white smoke
+    uint8_t fire_goal, water_goal, smoke_goal; // 0 to 100, from the car
+    uint8_t leaks; // one bit for each of LEAKS
+    float fire, water, smoke, leak[3]; // what's on the screen, 0 to 1
+    int32_t booms, pops; // how many there were
+    uint32_t heard, boom_at, pop_at;
+} Fx;
+
 typedef struct {
     int32_t v[DCount];
     uint32_t count;
@@ -367,6 +385,7 @@ typedef struct {
     Brakes brakes;
     Engine engine;
     Glass glass;
+    Fx fx;
     int32_t limit; // of this road in cm a second, or 0
     uint32_t sign; // the same as flash, for the speed limit sign
     uint32_t flash; // how far into a beat the shift light is, 60000 is a whole one
@@ -621,6 +640,21 @@ void crack_tick(Pc* p);
 typedef void (*CrackLine)(void* to, float x1, float y1, float x2, float y2, float deep);
 void crack_walk(const Glass* g, uint32_t clock, CrackLine line, void* to);
 void crack_draw(Canvas* c, const Pc* p);
+void fx_line(Pc* p, const char* s);
+void fx_tick(Pc* p, uint32_t gap);
+void fx_clear(Fx* f);
+// True while something moves
+bool fx_busy(const Pc* p);
+void fx_draw(Canvas* c, const Pc* p);
+float fx_dice(uint32_t seed, uint32_t n);
+float fx_wave(float a);
+// How far down the water starts, and where a bubble is. False if it's not there right now.
+// A drop that runs down the glass: where it is, and how long its trail is
+bool fx_drop(const Fx* f, int leak, int n, uint32_t clock, float* x, float* y, float* r, float* trail);
+// A puff of smoke, and how much of it is left. 1 is a new one.
+float fx_puff(const Fx* f, int n, uint32_t clock, float* x, float* y, float* r);
+float fx_surface(const Fx* f, float x, uint32_t clock);
+bool fx_bubble(const Fx* f, int n, uint32_t clock, float* x, float* y, float* r);
 void game_leave(Pc* p);
 // Moves to the next page, or the one before. The game page only exists during a game and for the
 // recap after it, and the BeamNG page only while BeamNG is open.

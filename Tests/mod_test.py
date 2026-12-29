@@ -148,4 +148,38 @@ r('powertrain=nil sent={} for i=1,60 do M.updateGFX(1/60) end'); check('a proble
 if len(sys.argv)>1:
     r('mapmgr.mapData={graph=G,positions=P,radius=R}; pos={x=-80,y=-60,z=0}; sent={}'); M=L.execute(open(MOD).read()); L.globals().M=M; r('M.onExtensionLoaded(); for i=1,100 do M.updateGFX(1/60) end')
     open(sys.argv[1],'w').write('\n'.join(x.rsplit(' ->',1)[0] for x in L.globals().sent.values() if 'ROAD' in x))
+
+# Fire, water, explosions and broken engines. The nodes look like the ones in the game's own fire.lua.
+L.execute(open(MOD).read()); M=L.execute(open(MOD).read()); L.globals().M=M
+r("""sent={}; nowdt=1/60; dmg={engine={}}; objectId=7; v={data={information={name="Old Car"},nodes={}}} for i=0,99 do v.data.nodes[i]={cid=i} end
+wet=0; obj.inWater=function(s,cid) return cid<wet end
+fire={hotNodes={}}; M.onExtensionLoaded() M.onReset()
+function burn(n,power,temp) fire.hotNodes={} for i=1,n do fire.hotNodes[i]={intensity=power,temperature=temp or 900,flashPoint=300,isVapor=0} end end
+function look(secs) sent={} for i=1,secs*60 do M.updateGFX(1/60) end local last,n=nil,0 for _,m in ipairs(sent) do local a=m:match("^PCSCANFIRE(.*) %->") if a then last,n=a,n+1 end end return last,n end""")
+def see(name,code,want):
+    global bad
+    r(code); got,n=L.eval('{look(2)}').values(); ok=bool(re.match(want,got)); bad+=not ok; print('ok  ' if ok else 'FAIL',name,'->',got,'in',n,'messages')
+see('nothing going on','',r'\|7\|0\|0\|0\|0\|')
+see('hot, but no flames','burn(3,0.4,200)',r'\|7\|0\|')
+see('a small fire','burn(1,0.2)',r'\|7\|(6|7|8|9|1\d)\|0\|0\|0\|')
+see('a big one','burn(9,0.8)',r'\|7\|(8|9)\d\|0\|0\|0\|')
+see('it explodes once, however long that lasts','burn(9,14)',r'\|7\|\d+\|0\|1\|0\|')
+see('and a second time','burn(2,0.5) look(2) burn(9,14)',r'\|7\|\d+\|0\|2\|0\|')
+see('fire is out','burn(0,0)',r'\|7\|0\|0\|2\|0\|')
+see('the engine breaks','dmg.engine.engineLockedUp=true',r'\|7\|0\|0\|2\|1\|')
+see('once','dmg.engine.catastrophicOverrevDamage=true',r'\|7\|0\|0\|2\|1\|')
+see('a reset does not count as anything','dmg={engine={}} M.onReset()',r'\|7\|0\|0\|2\|1\|')
+see('a broken engine from the start does not either','dmg.engine.engineDisabled=true M.onReset()',r'\|7\|0\|0\|2\|1\|')
+see('half under water','dmg={engine={}} wet=50',r'\|7\|0\|(4\d|5\d)\|2\|1\|')
+see('all of it','wet=100',r'\|7\|0\|100\|2\|1\|')
+see('a game without the fire part','wet=0 fire=nil',r'\|7\|0\|0\|2\|1\|')
+see('coolant leaks','broken_=0 powertrain={getDevicesByCategory=function() return {{type="combustionEngine",outputAV1=300,thermals=th}} end} th={coolantTemperature=90,debugData={engineThermalData={coolantLeakRateOverall=0.1,oilMass=4}}}',r'.*\|0\|1$')
+see('until it is empty','th.debugData.engineThermalData.coolantLeakRateOverall=0 dmg={engine={radiatorLeak=true}}',r'.*\|0\|0$')
+see('oil and gas too','dmg.engine.oilpanLeak=true energyStorage={getStorages=function() return {tank={type="fuelTank",currentLeakRate=0.1,remainingVolume=20},bottle={type="n2oTank",currentLeakRate=1}} end}',r'.*\|0\|6$')
+see('and both run out','th.debugData.engineThermalData.oilMass=0.2175 energyStorage.getStorages=function() return {{type="fuelTank",currentLeakRate=0.1,remainingVolume=0}} end',r'.*\|0\|0$')
+see('steam when it is too hot','th.coolantTemperature=122',r'.*\|65\|8$')
+see('smoke from hot parts','th.coolantTemperature=90 fire={hotNodes={{intensity=0.1,temperature=250,flashPoint=300,smokePoint=200},{intensity=0.1,temperature=250,flashPoint=300,smokePoint=200}}}',r'\|7\|0\|0\|2\|1\|35\|0$')
+see('a broken engine smokes','fire=nil dmg.engine.engineLockedUp=true',r'.*\|2\|2\|(60|65)\|0$')
+see('but not forever','look(30)',r'.*\|2\|2\|0\|0$')
+r('obj.inWater=function() error("changed") end look(3)'); ok=L.eval('(select(2,look(1)))')==0 and L.eval('#sent')>10; bad+=not ok; print('ok  ' if ok else 'FAIL','if the game changes, only this part stops')
 if bad: sys.exit(1)

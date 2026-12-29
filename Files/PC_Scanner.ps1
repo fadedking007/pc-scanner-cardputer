@@ -35,8 +35,8 @@ param([switch]$Background)
 
 $ErrorActionPreference = 'SilentlyContinue'
 $None = -1
-$version = '7.6'
-$appVersion = '7.6'   # the app that comes with it. It only changes when the app does
+$version = '7.7'
+$appVersion = '7.7'   # the app that comes with it. It only changes when the app does
 $source = 'https://raw.githubusercontent.com/fadedking007/pc-scanner-cardputer/main/'
 
 # Only one copy at a time
@@ -1229,6 +1229,7 @@ $script:dentSent = ''
 $script:dentWhen = [datetime]::MinValue
 $script:dentMark = ''
 $script:dentLife = Get-Random -Maximum 9000
+$script:blaze = @{ Id = ''; Booms = 0; Pops = 0; AllBooms = 0; AllPops = 0; Line = ''; Sent = ''; When = [datetime]::MinValue; Heard = [datetime]::MinValue }
 $driveLog = Join-Path $PSScriptRoot 'BeamNG_drives.txt'
 $recordFile = Join-Path $PSScriptRoot 'BeamNG_record.txt'
 
@@ -1299,6 +1300,29 @@ function Get-ExtraLine {
     $script:extraSent = $script:extra
     $script:extraWhen = Get-Date
     return $script:extra
+}
+
+# Fire, water, explosions, broken engines, smoke and leaks. Every car counts for itself, so only what's new is added up.
+function Read-Blaze([string]$id, [int[]]$v) {
+    $b = $script:blaze
+    if ($b.Id -eq $id) {
+        if ($v[2] -gt $b.Booms) { $b.AllBooms++ }
+        if ($v[3] -gt $b.Pops) { $b.AllPops++ }
+    }
+    $b.Id = $id; $b.Booms = $v[2]; $b.Pops = $v[3]
+    $b.Line = 'f,{0},{1},{2},{3},{4},{5}' -f [math]::Min($v[0], 100), [math]::Min($v[1], 100), $b.AllBooms, $b.AllPops, [math]::Min($v[4], 100), $v[5]
+    $b.Heard = Get-Date
+}
+
+# Right away if something changed, or else once a second
+function Get-BlazeLine {
+    $b = $script:blaze
+    $now = Get-Date
+    if (-not $b.Line -or ($now - $b.Heard).TotalSeconds -gt 3) { return $null }
+    if ($b.Line -eq $b.Sent -and ($now - $b.When).TotalSeconds -lt 1) { return $null }
+    $b.Sent = $b.Line
+    $b.When = $now
+    return $b.Line
 }
 
 # How damaged the car is, if that changed or it's been a while
@@ -1587,7 +1611,7 @@ function Read-Gauge {
                     # Several messages can be waiting, so the crash in an older one mustn't get lost
                     $script:hit = [math]::Max($script:hit, [int]$g[3])
                 }
-            } elseif ($said -match '^PCSCANLIMIT\|(\d{1,5})$') { $script:limit = [int]$Matches[1] } elseif ($said -match '^PCSCANNAV((\|\d{1,7}){10})$') { $script:nav = 'n' + $Matches[1].Replace('|', ',') } elseif ($said -match '^PCSCANBRAKE((\|-?\d{1,4}){4}\|\d{1,2})$') { $script:brakes = 'b' + $Matches[1].Replace('|', ',') } elseif ($said -match '^PCSCANENGINE((\|-?\d{1,6}){7})$') { $script:engine = 'e' + $Matches[1].Replace('|', ',') } elseif ($said.StartsWith('PCSCANROUTE')) { Read-Route $said } elseif ($said.StartsWith('PCSCANROAD')) { Read-Road $said } elseif ($said.StartsWith('PCSCANLAND')) { Read-Land $said } else { Read-Extra $said }
+            } elseif ($said -match '^PCSCANLIMIT\|(\d{1,5})$') { $script:limit = [int]$Matches[1] } elseif ($said -match '^PCSCANNAV((\|\d{1,7}){10})$') { $script:nav = 'n' + $Matches[1].Replace('|', ',') } elseif ($said -match '^PCSCANBRAKE((\|-?\d{1,4}){4}\|\d{1,2})$') { $script:brakes = 'b' + $Matches[1].Replace('|', ',') } elseif ($said -match '^PCSCANENGINE((\|-?\d{1,6}){7})$') { $script:engine = 'e' + $Matches[1].Replace('|', ',') } elseif ($said -match '^PCSCANFIRE\|(\d{1,9})((\|\d{1,6}){6})$') { Read-Blaze $Matches[1] $Matches[2].Substring(1).Split('|') } elseif ($said.StartsWith('PCSCANROUTE')) { Read-Route $said } elseif ($said.StartsWith('PCSCANROAD')) { Read-Road $said } elseif ($said.StartsWith('PCSCANLAND')) { Read-Land $said } else { Read-Extra $said }
         }
     }
     if ($drive) {
@@ -1661,6 +1685,8 @@ function Send-Driving([int]$ms, [scriptblock]$send) {
                 $dent = Get-DentLine
                 if ($dent) { & $send $dent }
                 if ($g) { & $send $g }
+                $blaze = Get-BlazeLine
+                if ($blaze) { & $send $blaze }
                 $turn = Get-NavLine
                 if ($turn) { & $send $turn }
                 $hot = Get-BrakeLine

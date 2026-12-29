@@ -493,6 +493,7 @@ void drive_tick(Pc* p, uint32_t now) {
     d->clock = now;
     swing(p, gap);
     crack_tick(p);
+    fx_tick(p, gap);
     // It always starts lit. Adding up the beats keeps it even while the speed changes.
     if(!drive_shift(p) || gap > 1000)
         d->flash = 0;
@@ -1243,5 +1244,7 @@ static void draw_all(Canvas* c, const Pc* p) {
 
 void drive_draw(Canvas* c, const Pc* p) {
     draw_all(c, p);
-    if(p->drive.count && p->drive.state != DriveClosed) crack_draw(c, p); // on top of everything
+    if(!p->drive.count || p->drive.state == DriveClosed) return;
+    fx_draw(c, p);
+    crack_draw(c, p); // on top of everything
 }

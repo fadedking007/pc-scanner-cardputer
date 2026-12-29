@@ -4,7 +4,7 @@
 # Pictures of the screens end up in /tmp/pc_scanner_card_tests as .pbm files.
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"; app="$here/../Source/Cardputer app"; out=/tmp/pc_scanner_card_tests; rm -rf $out; mkdir -p $out; cd $out; code=0
-gcc -g -O1 -w -fsanitize=address,undefined -DPC_COLOR -DCHECK_TEXT -I"$app/main" -I"$app/core" -I"$here" "$here/app_test.c" "$app"/main/{canvas,color,power,land,gauges,glass}.c "$app"/core/*.c -lm -o app_test
+gcc -g -O1 -w -fsanitize=address,undefined -DPC_COLOR -DCHECK_TEXT -I"$app/main" -I"$app/core" -I"$here" "$here/app_test.c" "$app"/main/{canvas,color,power,land,gauges,glass,blaze}.c "$app"/core/*.c -lm -o app_test
 ./app_test > app.log 2>&1 || code=1
 grep -E "FAIL|BADSET|TOO LONG|runtime error" app.log | sort | uniq -c | head -20 || true
 echo "Cardputer app: exit code $code, $(grep -cE 'FAIL|runtime error' app.log || true) problems"

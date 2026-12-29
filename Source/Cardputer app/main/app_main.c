@@ -26,7 +26,7 @@
 #define FRAME_MS 100
 #define LOST_MS 6000
 #define LINE_MAX 240
-#define BUILD 17 // goes up when only this version changes, so that its installer knows
+#define BUILD 18 // goes up when only this version changes, so that its installer knows
 
 // The same words as on the Flipper, for the shared key handling
 typedef enum { InputKeyUp, InputKeyDown, InputKeyRight, InputKeyLeft, InputKeyOk, InputKeyBack } InputKey;
@@ -641,6 +641,7 @@ void app_main(void) {
         }
         bool shook = now - last_shake >= 16 && drive_shakes(p) &&
                      (drive_jolting(p) || drive_swinging(p) || (p->drive.view < 2 && p->set[SetShake] == SHAKE_FAST && drive_pull(p)));
+        bool burning = now - last_draw >= 33 && fx_busy(p);
         if(shook) {
             last_shake = now;
             p->drive.shakes++;
@@ -736,7 +737,7 @@ void app_main(void) {
         ble_say(say_what, len);
         if(usb_any) cable_write(say_what, len);
 
-        if(step || key || drove || shook || p->saver || (note && now < note_until + 50) || now - last_draw > 200) {
+        if(step || key || drove || shook || burning || p->saver || (note && now < note_until + 50) || now - last_draw > 200) {
             last_draw = now;
             if(want || step) draw();
         }
