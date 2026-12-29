@@ -22,10 +22,14 @@ Get in a car in **BeamNG.drive** and it wakes up by itself. It shakes when you l
 | ![Accelerating through the gears, then letting off the gas](Pictures/gauge-cluster.webp) | ![Brakes heating up until they're critical](Pictures/brakes.webp) |
 | Boost, oil, water, fuel and horsepower, all moving live | Every corner's temperature, from normal to hot to critical |
 
-| Feel the g-forces | Eight screens |
+| Feel the g-forces | Break it, get a code |
 |---|---|
-| ![G-force meter, with a crash](Pictures/g-force.webp) | ![The eight dashboard screens, in order](Pictures/dashboard-screens.png) |
-| With a graph, and your hardest crash | Flip through them while you drive |
+| ![G-force meter, with a crash](Pictures/g-force.webp) | ![Clearing car codes one at a time, then all at once](Pictures/car-codes.webp) |
+| With a graph, and your hardest crash | Real-looking trouble codes for what's broken on the car |
+
+**Eight screens** to flip through while you drive:
+
+![The eight dashboard screens, in order](Pictures/dashboard-screens.png)
 
 ## Watch your PC
 
@@ -99,8 +103,6 @@ It shows up by itself while BeamNG is open. Press up and down to switch screens,
 - **G-force meter** with a graph and your hardest crash.
 - **Car codes** for what's broken. Clear them one at a time or all at once. They come back after 2 minutes unless you fix the car.
 - **Timers** for 0-60 and the quarter mile.
-
-![Clearing car codes one at a time, then all at once](Pictures/car-codes.webp)
 
 ### Gauge cluster
 
