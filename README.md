@@ -239,6 +239,7 @@ To look for one right away, right-click the orange gauge near the clock and pick
 
 | Version | |
 |---|---|
+| **7.6** | Fixes updating: after 7.5, the app on the Cardputer or Flipper was never offered its update |
 | **7.5** | The screen cracks when you wreck your car, until you reset it |
 | **7.4** | The first version on this page |
 

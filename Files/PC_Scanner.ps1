@@ -35,8 +35,8 @@ param([switch]$Background)
 
 $ErrorActionPreference = 'SilentlyContinue'
 $None = -1
-$version = '7.5'
-$appVersion = '7.4'   # the app that comes with it. It only changes when the app does
+$version = '7.6'
+$appVersion = '7.6'   # the app that comes with it. It only changes when the app does
 $source = 'https://raw.githubusercontent.com/fadedking007/pc-scanner-cardputer/main/'
 
 # Only one copy at a time

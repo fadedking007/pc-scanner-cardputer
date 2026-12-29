@@ -14,4 +14,8 @@ $script:dentWhen = (Get-Date).AddSeconds(-6); $l = Say 1 4210 0; Check 'and agai
 $l = Say 1 0 1; Check 'a reset' ($l -eq 'w,0,7') $l
 $l = Say 1 0 2; Check 'every reset counts' ($l -eq 'w,0,8') $l
 $l = Say 9 700 2; Check 'another car' ($l -eq 'w,700,9') $l
+# The app that comes along has to be the one that gets offered, or nobody's app is ever updated
+$bytes = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Join-Path $PSScriptRoot '../Files/pc_scanner_momentum.fap')))
+$has = [regex]::Match($bytes, 'PCSCAN3 %u (\d+\.\d+)').Groups[1].Value; $offers = [regex]::Match($code, "(?m)^\`$appVersion = '([\d.]+)'").Groups[1].Value
+Check 'it offers the app that it comes with' ($has -and $has -eq $offers) "$has and $offers"
 exit [int]($bad -gt 0)
