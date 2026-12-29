@@ -247,7 +247,7 @@ Warnings for low health, hunger, thirst and tiredness are in the settings, under
 
 **What it leaves out on purpose:** places you haven't found, zombies, where other players are, and whether you caught the zombie infection, because the game hides that too. If the game doesn't share something, it says N/A.
 
-It's brand new, and hasn't been tried in a real game yet. Please [say how it goes](https://github.com/fadedking007/pc-scanner-cardputer/issues).
+It's new, and has only been tried a little in the real game so far. Please [say how it goes](https://github.com/fadedking007/pc-scanner-cardputer/issues).
 
 ## The PC side
 
