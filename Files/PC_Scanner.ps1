@@ -35,8 +35,8 @@ param([switch]$Background)
 
 $ErrorActionPreference = 'SilentlyContinue'
 $None = -1
-$version = '7.7'
-$appVersion = '7.7'   # the app that comes with it. It only changes when the app does
+$version = '7.8'
+$appVersion = '7.8'   # the app that comes with it. It only changes when the app does
 $source = 'https://raw.githubusercontent.com/fadedking007/pc-scanner-cardputer/main/'
 
 # Only one copy at a time
@@ -439,6 +439,7 @@ $script:newer = $null       # what GitHub has, if it's newer
 $script:agreed = $false     # someone said yes
 $script:checkTask = $null
 $script:checkNext = [datetime]::MinValue
+$script:checkedAt = [datetime]::MinValue
 $script:offered = ''        # what the Flipper was already asked about since it connected
 $script:app = $null         # the app on the Flipper: its version and firmware
 $noCheckFile = Join-Path $PSScriptRoot 'no_update_checks.txt'
@@ -459,11 +460,17 @@ function Read-Version([string]$json) {
     return @{ Version = "$($j.version)"; Sha256 = "$($j.sha256)" }
 }
 
-# Asks once a day, without making anything else wait
+# Asks when the cable is plugged in, without making anything else wait. If it stays plugged in, or it's always on
+# Bluetooth, it asks once a day.
 $script:checkAsked = $false  # someone clicked "Check for updates now" and wants an answer
 
 # The number at the end makes sure it isn't an old copy from a cache
 function Start-Check { return (New-Object Net.WebClient).DownloadStringTaskAsync($source + 'update.json?' + (Get-Date).Ticks) }
+
+# The cable was just plugged in. A loose one can do that over and over, so not more than once a minute.
+function Request-Check {
+    if (((Get-Date) - $script:checkedAt).TotalSeconds -gt 60) { $script:checkNext = [datetime]::MinValue }
+}
 
 function Watch-Version {
     if ($script:game -and -not $script:checkAsked) { return }   # no messages on the PC either while playing
@@ -490,6 +497,7 @@ function Watch-Version {
     }
     if (-not $asked -and ((Get-Date) -lt $script:checkNext -or (Test-Path -LiteralPath $noCheckFile))) { return }
     $script:checkNext = (Get-Date).AddHours(24)
+    $script:checkedAt = Get-Date
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         $script:checkTask = Start-Check
@@ -1729,7 +1737,7 @@ if ($Background) {
         $script:updateItem.Visible = $false
         $script:updateItem.add_Click({ $script:clicked = $true })
         $menu.Items.Add('Check for updates now').add_Click({ $script:checkAsked = $true })
-        $checkItem = $menu.Items.Add('Check by itself every day')
+        $checkItem = $menu.Items.Add('Check by itself when plugged in')
         $checkItem.Checked = -not (Test-Path -LiteralPath $noCheckFile)
         $checkItem.add_Click({
             if ($this.Checked) { [IO.File]::WriteAllText($noCheckFile, 'Delete this file to check for new versions again.') }
@@ -1857,6 +1865,7 @@ while (-not $script:stop) {
         $script:app = $null
         $script:clockSent = [datetime]::MinValue
         $heard = Get-Date
+        if ($port) { Request-Check }
         Write-Log $(if ($port) { "connected by USB on $($port.PortName)" } else { 'connected by Bluetooth' })
     }
 
@@ -1864,6 +1873,7 @@ while (-not $script:stop) {
     Update-Gauge
     $driving = $script:gauge -and ((Get-Date) - $script:driveSeen).TotalSeconds -lt 2
     if ($ble -and ($cable = Find-Cable $driving)) {
+        Request-Check
         Write-Log "the cable is in, so switching from Bluetooth to USB on $($cable.PortName)"
         $port = $cable
         try { $ble.Service.Dispose(); $ble.Device.Dispose() } catch { }

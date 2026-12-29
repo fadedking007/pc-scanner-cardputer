@@ -3,7 +3,7 @@
  "tag_line": "Live dashboard, map and navigation on a Flipper Zero",
  "message": "[B]Turns a Flipper Zero into a live dashboard for your car.[/B]\n\n[B]What you get[/B]\n[LIST]\n[*]Two tachometers with speed, gear and warning lights\n[*]A shift light set to each car's real redline\n[*]A mini map, and turn-by-turn navigation for the route on the game's own map\n[*]Speed limits, with a sign that flashes when you're speeding\n[*]Brake temperatures, g-forces, 0-60 and quarter mile times\n[*]Car codes for what's broken\n[*]It shakes, leans and bounces along with the car\n[/LIST]\n\n[B]How to use it[/B]\nGet in a car and it works by itself. There's nothing to set up in the game. Pick a destination on the game's map to start navigating.\n\n[B]What it needs[/B]\nThis mod is one part of PC Scanner. It also needs a Flipper Zero, the PC Scanner app on it, and the PC Scanner program running on this PC. The installer sets up all three: github.com/fadedking007/pc-scanner\n\n[B]Is it safe?[/B]\nIt only reads values. It never changes your car, your route or the game, and it only talks to your own PC. If the Flipper isn't connected, it does nothing you'd notice.\n\nPC Scanner updates this mod by itself, together with the rest. Restart the game after an update.",
  "username": "fadedking007",
- "version_string": "7.7",
+ "version_string": "7.8",
  "tagid": "PCSCANNERDASH",
  "filename": "pc_scanner_dash.zip",
  "path": "PCSCANNERDASH/",

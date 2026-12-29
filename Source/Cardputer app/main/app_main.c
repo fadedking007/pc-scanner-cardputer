@@ -26,7 +26,7 @@
 #define FRAME_MS 100
 #define LOST_MS 6000
 #define LINE_MAX 240
-#define BUILD 18 // goes up when only this version changes, so that its installer knows
+#define BUILD 19 // goes up when only this version changes, so that its installer knows
 
 // The same words as on the Flipper, for the shared key handling
 typedef enum { InputKeyUp, InputKeyDown, InputKeyRight, InputKeyLeft, InputKeyOk, InputKeyBack } InputKey;

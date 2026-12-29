@@ -251,14 +251,15 @@ Nearly everything can be changed or turned off on the Cardputer itself:
 
 ![An update on the Cardputer](Pictures/update.webp)
 
-PC Scanner checks this page for a new version once a day. When there is one, your Cardputer asks if you want it. Say yes and it updates the PC program, the BeamNG mod and the Cardputer. Your settings stay. Restart BeamNG afterwards if it was open.
+PC Scanner checks this page for a new version every time your Cardputer connects with the cable, and once a day if it stays connected or uses Bluetooth. When there is one, your Cardputer asks if you want it. Say yes and it updates the PC program, the BeamNG mod and the Cardputer. Your settings stay. Restart BeamNG afterwards if it was open.
 
-To look for one right away, right-click the orange gauge near the clock and pick **Check for updates now**. Nothing is installed without asking. To turn the daily check off, untick **Check by itself every day** in the same menu.
+To look for one right away, right-click the orange gauge near the clock and pick **Check for updates now**. Nothing is installed without asking. To turn that off, untick **Check by itself when plugged in** in the same menu.
 
 ## What's new
 
 | Version | |
 |---|---|
+| **7.8** | Looks for updates every time you plug it in |
 | **7.7** | Fire, explosions, water, smoke and leaks on the screen, when they happen to your car |
 | **7.6** | Fixes updating: after 7.5, the app on the Cardputer or Flipper was never offered its update |
 | **7.5** | The screen cracks when you wreck your car, until you reset it |

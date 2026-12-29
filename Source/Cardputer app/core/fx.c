@@ -125,17 +125,16 @@ bool fx_bubble(const Fx* f, int n, uint32_t clock, float* x, float* y, float* r)
 }
 
 #ifndef PC_COLOR
-// ---------- for a screen with only black: big square pixels, like an old video game ----------
+// ---------- for a screen with only black: square pixels of two by two, like an old video game ----------
 
-#define CELL 4
-#define ACROSS 32
-#define DOWN 16
-#define BEAT 110 // everything moves in steps this long
+#define CELL 2
+#define ACROSS 64
+#define DOWN 32
+#define BEAT 90 // everything moves in steps this long
 
 typedef enum {
     CellNone,
-    CellSolid,
-    CellMesh, // half of it
+    CellBlack,
     CellWhite,
 } Cell;
 
@@ -143,10 +142,6 @@ static uint8_t cell[DOWN][ACROSS]; // a whole screen, put together before it's d
 
 static int whole(float v) {
     return (int)(v + 1000) - 1000; // always down, also below 0
-}
-
-static void put(int x, int y, Cell k) {
-    if(x >= 0 && y >= 0 && x < ACROSS && y < DOWN) cell[y][x] = k;
 }
 
 // Only the part that's on the screen
@@ -158,139 +153,85 @@ static void box(Canvas* c, int x, int y, int w, int h) {
     if(w > 0 && h > 0) canvas_draw_box(c, x, y, w, h);
 }
 
+// Cells next to each other go in one piece, which is a lot quicker
 static void show(Canvas* c, Color color) {
     for(int y = 0; y < DOWN; y++)
-        for(int x = 0; x < ACROSS; x++) {
+        for(int x = 0; x < ACROSS;) {
             const uint8_t k = cell[y][x];
-            if(!k) continue;
-            const int px = x * CELL, py = y * CELL;
-            canvas_set_color(c, k == CellWhite ? ColorWhite : color);
-            if(k == CellMesh) {
-                if(color == ColorBlack) {
-                    canvas_set_color(c, ColorWhite);
-                    canvas_draw_box(c, px, py, CELL, CELL);
-                    canvas_set_color(c, color);
-                }
-                canvas_draw_box(c, px, py, 2, 2);
-                canvas_draw_box(c, px + 2, py + 2, 2, 2);
-            } else
-                canvas_draw_box(c, px, py, CELL, CELL);
-        }
-    canvas_set_color(c, ColorBlack);
-}
-
-// The outline of what's in the cells, two dots thick, or only a mesh
-static void cloud(Canvas* c, bool mesh) {
-    canvas_set_color(c, ColorXOR);
-    for(int y = 0; y < DOWN; y++)
-        for(int x = 0; x < ACROSS; x++) {
-            if(!cell[y][x]) continue;
-            const int px = x * CELL, py = y * CELL;
-            const bool up = !y || cell[y - 1][x], low = y == DOWN - 1 || cell[y + 1][x], left = !x || cell[y][x - 1], right = x == ACROSS - 1 || cell[y][x + 1];
-            for(int n = 0; n < 4; n++) {
-                const bool edge = !(n < 2 ? up : low) || !(n & 1 ? right : left);
-                if(mesh ? n == 0 || n == 3 : edge) canvas_draw_box(c, px + n % 2 * 2, py + n / 2 * 2, 2, 2);
+            int n = 1;
+            while(x + n < ACROSS && cell[y][x + n] == k) n++;
+            if(k) {
+                canvas_set_color(c, k == CellWhite ? ColorWhite : color);
+                canvas_draw_box(c, x * CELL, y * CELL, n * CELL, CELL);
             }
+            x += n;
         }
     canvas_set_color(c, ColorBlack);
 }
 
-// Drawn by hand: # is solid and + is a mesh. The middle is so hot that you can look through it.
-static const char* const flame_art[3][15] = {
-    {"....#......",
-     "....##.....",
-     "....###....",
-     "...####....",
-     "...##+##...",
-     "#..#+++#..#",
-     "##.#+++##.#",
-     "##.#+.++#.#",
-     "#+##+..+###",
-     "#+#++..++##",
-     "#+++....++#",
-     "##+......+#",
-     "##+......+#",
-     "#++......+#",
-     ".#++....++#"},
-    {"......#....",
-     ".....##....",
-     "....###..#.",
-     "...###...##",
-     "...#+##..##",
-     ".#.#+++#.+#",
-     ".###+++####",
-     "##+#+.++#+#",
-     "#++#+..+#+#",
-     "#+++...+++#",
-     "#++.....++#",
-     "#+.......+#",
-     "##+......+#",
-     "##+......+#",
-     ".#++....++#"},
-    {"...#.......",
-     "..##......#",
-     "..###.....#",
-     "..#+##...##",
-     ".##++##..##",
-     ".#+++++#.#.",
-     "##+.+++###.",
-     "#++..++##+#",
-     "#+....++++#",
-     "#+.....+++#",
-     "#+......++#",
-     "#+.......+#",
-     "#++......+#",
-     ".#+......+#",
-     ".#++....++#"},
-};
+// Shades out of black and white: true if this cell is black when so much of it should be, 0 to 1
+static bool shade(int x, int y, float dark) {
+    static const uint8_t order[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+    return dark * 16 > order[y & 3][x & 3] + 0.5f;
+}
+
+// One tongue of flame, with a curved point. Places and sizes are in cells.
+static void tongue(float x, float tall, float wide, float lean, float t, Cell k) {
+    for(int high = 0; high < tall; high++) {
+        const float up = high / tall, thin = 1 - up;
+        // Round at the bottom, and hollow towards the tip
+        const float half = wide * thin * (0.35f + 0.65f * thin) * (1 + 1.5f * up);
+        const float middle = x + lean * up * up + 1.7f * up * fx_wave(t * 7 - up * 3.4f + x + 7);
+        const int y = DOWN - 1 - high, from = whole(middle - half + 0.5f), to = whole(middle + half + 0.5f);
+        if(y < 0) return;
+        for(int i = from < 0 ? 0 : from; i <= to - (from < to) && i < ACROSS; i++) cell[y][i] = k;
+    }
+}
 
 static void flames(Canvas* c, const Fx* f, uint32_t beat) {
-    // Small ones only stick out their tips. A big fire has fewer, but bigger ones.
-    const bool big = f->fire > 0.5f;
-    const int dot = big ? 3 : 2, wide = 11 * dot, count = big ? 4 : 6;
-    const float rows = big ? 10 + (f->fire - 0.5f) * 10 : 3.5f + f->fire * 23;
-    for(int n = 0; n < count; n++) {
-        static const uint8_t order[] = {0, 1, 2, 1};
-        const uint32_t step = beat + n * 3;
-        const char* const* art = flame_art[order[step & 3]];
-        int seen = (int)(rows * (0.72f + 0.28f * fx_dice(step / 6, n)) + (step >> 1 & 1) + 0.5f);
-        if(seen > 15) seen = 15;
-        const int left = n * wide - 2;
-        for(int y = 0; y < seen; y++)
-            for(int x = 0; x < 11; x++) {
-                const char k = art[y][n & 1 ? 10 - x : x];
-                if(k == '.') continue;
-                canvas_set_color(c, k == '#' || (x + y) & 1 ? ColorBlack : ColorWhite);
-                box(c, left + x * dot, 64 - (seen - y) * dot, dot, dot);
+    memset(cell, 0, sizeof(cell));
+    const float t = beat % 7000 * (BEAT / 1000.0f), tall = 4 + 16 * f->fire;
+    // First the tall ones in the back, then smaller ones in front of them
+    for(int row = 0; row < 2; row++)
+        for(int n = 0; n < 7 + row; n++) {
+            const int id = row * 20 + n;
+            const uint32_t life = 9 + id % 4, turn = (beat + id * 5) / life;
+            const float at = ((beat + id * 5) % life + 0.5f) / life;
+            // They shoot up, get longer, and drop back
+            const float size = (row ? 0.42f : 0.72f) + (row ? 0.2f : 0.36f) * fx_dice(turn, id), high = tall * size * (0.62f + 0.38f * fx_wave(at * 3.1416f));
+            const float x = row ? n * 9.1f : n * 9.6f + 3, wide = (row ? 3.6f : 4.6f) + 1.2f * f->fire, lean = 5 * (fx_dice(turn, id + 60) - 0.5f);
+            tongue(x, high + 1, wide, lean, t, CellBlack);
+            if(high > 5) tongue(x, high * 0.6f, wide - 2.1f, lean * 0.3f, t, CellWhite);
+            // The tip comes loose and flies up
+            if(!row && at > 0.6f && f->fire > 0.15f) {
+                const int y = DOWN - 2 - (int)(tall * size + (at - 0.6f) * 16), px = (int)(x + lean);
+                for(int i = 0; i < 3; i++)
+                    if(y + i % 2 >= 0 && y + i % 2 < DOWN && px + i / 2 >= 0 && px + i / 2 < ACROSS && at < 0.95f) cell[y + i % 2][px + i / 2] = CellBlack;
             }
-    }
-    // Loose bits above it
-    canvas_set_color(c, ColorXOR);
-    for(int i = 0; i < 2 + (int)(f->fire * 5); i++) {
-        const uint32_t t = beat + i * 5, life = 7 + i % 3;
-        const int x = (int)(fx_dice(t / life, i + 40) * 62) * 2 + (int)(t % life / 2 % 2) * 2;
-        box(c, x, 62 - (int)(rows * dot) - (int)(t % life) * 2 + 6, dot, dot);
-    }
-    canvas_set_color(c, ColorBlack);
+        }
+    show(c, ColorBlack);
 }
+
+#define STEP 4 // the waves are twice as wide
+#define WIDE 32
 
 static void water(Canvas* c, const Fx* f, uint32_t beat) {
     const uint32_t clock = beat * BEAT;
-    int top[ACROSS];
-    for(int x = 0; x < ACROSS; x++) top[x] = whole(fx_surface(f, x * CELL + 2, clock) / 2) * 2;
+    int top[WIDE];
+    for(int x = 0; x < WIDE; x++) top[x] = whole(fx_surface(f, x * STEP + 2, clock) / 2) * 2;
     // Short stripes that drift, a bit like the water in a block game
     canvas_set_color(c, ColorXOR);
-    for(int y = 1; y < DOWN; y++)
-        for(int x = 0; x < ACROSS; x++)
-            if(y * CELL > top[x] + 3 && fx_dice((x + beat / 4 + y * 3) / 2 % 64, y) < 0.16f) canvas_draw_box(c, x * CELL, y * CELL, CELL, 1);
-    for(int x = 0; x < ACROSS; x++) {
+    for(int y = 1; y < 16; y++)
+        for(int x = 0; x < WIDE; x++)
+            if(y * STEP > top[x] + 3 && fx_dice((x + beat / 4 + y * 3) / 2 % 64, y) < 0.16f) canvas_draw_box(c, x * STEP, y * STEP, STEP, 1);
+    for(int x = 0; x < WIDE; x++) {
         const int y = top[x], up = x && top[x - 1] < y ? y - top[x - 1] : 0;
         canvas_set_color(c, ColorWhite);
-        box(c, x * CELL, y - 2, CELL, 2);
+        box(c, x * STEP, y - 2, STEP, 2);
         canvas_set_color(c, ColorBlack);
-        box(c, x * CELL, y, CELL, 2);
-        if(up) box(c, x * CELL - 2, y - up, 2, up + 2);
-        if(x && top[x - 1] > y) box(c, x * CELL, y, 2, top[x - 1] - y + 2);
+        box(c, x * STEP, y, STEP, 2);
+        if(up) box(c, x * STEP - 2, y - up, 2, up + 2);
+        if(x && top[x - 1] > y) box(c, x * STEP, y, 2, top[x - 1] - y + 2);
     }
     for(int i = 0; i < 4 + (int)(f->water * 7); i++) {
         float x, y, r;
@@ -330,11 +271,11 @@ static void leaks(Canvas* c, const Fx* f, uint32_t beat) {
         }
         // It collects at the bottom, in steps
         for(int x = 0; x < (int)(10 * f->leak[k]); x++) {
-            const int h = (x == 0 || x == (int)(10 * f->leak[k]) - 1 ? 2 : 4) + 2 * (fx_dice(beat / 5, x + k * 20) > 0.75f), px = 2 + k * 42 + x * CELL;
+            const int h = (x == 0 || x == (int)(10 * f->leak[k]) - 1 ? 2 : 4) + 2 * (fx_dice(beat / 5, x + k * 20) > 0.75f), px = 2 + k * 42 + x * STEP;
             canvas_set_color(c, k == 1 ? ColorBlack : ColorWhite);
-            box(c, px, 64 - h, CELL, h);
+            box(c, px, 64 - h, STEP, h);
             canvas_set_color(c, ColorBlack);
-            box(c, px, 64 - h, CELL, 1);
+            box(c, px, 64 - h, STEP, 1);
             if(k == 2 && x % 2) box(c, px, 62, 2, 2);
         }
     }
@@ -342,55 +283,66 @@ static void leaks(Canvas* c, const Fx* f, uint32_t beat) {
 }
 
 static void smoke(Canvas* c, const Fx* f, uint32_t beat) {
+    const int count = 4 + (int)(f->smoke * 7);
+    float px[12], py[12], pr[12], left[12];
+    for(int n = 0; n < count; n++) {
+        left[n] = fx_puff(f, n, beat * BEAT, &px[n], &py[n], &pr[n]);
+        if(left[n] < 0.2f) pr[n] *= left[n] * 5; // the old ones shrink away
+    }
     memset(cell, 0, sizeof(cell));
-    for(int n = 0; n < 4 + (int)(f->smoke * 6); n++) {
-        float x, y, r;
-        const float left = fx_puff(f, n, beat * BEAT, &x, &y, &r);
-        int size = 2 + (int)(r * 0.22f);
-        if(left < 0.25f) size = left < 0.12f ? 1 : 2; // the old ones shrink away
-        const int cx = (int)(x / CELL) - size / 2, cy = whole(y / CELL) - size / 2;
-        for(int j = 0; j < size; j++)
-            for(int i = 0; i < size; i++) {
-                const bool corner = (!i || i == size - 1) && (!j || j == size - 1);
-                if(!corner || size < 4) put(cx + i, cy + j, CellSolid);
+    for(int y = 0; y < DOWN; y++)
+        for(int x = 0; x < ACROSS; x++) {
+            float dark = 0;
+            for(int n = 0; n < count; n++) {
+                const float dx = x * CELL + 1 - px[n], dy = y * CELL + 1 - py[n], in = 1 - (dx * dx + dy * dy) / (pr[n] * pr[n] + 0.01f);
+                if(in <= 0) continue;
+                // Smoke is dark in the middle. Steam only has an edge.
+                const float d = f->steam ? (in < 0.4f ? 0.55f : 0.1f) : (0.2f + in * 0.45f) * (0.45f + left[n] * 0.55f);
+                if(d > dark) dark = d;
             }
-    }
-    cloud(c, !f->steam);
-}
-
-// How deep a spot is inside of the cloud of an explosion, or below 0 if it's outside
-static float inside(float x, float y, float cx, float cy, float size, float k) {
-    float best = -99;
-    for(int i = 0; i < 9; i++) {
-        const float a = i * 0.785f + fx_dice(i, 21) * 0.6f, far = i == 8 ? 0 : size * k * (0.75f + 0.55f * fx_dice(i, 22));
-        const float r = size * (i == 8 ? 0.95f : 0.45f + 0.35f * fx_dice(i, 23)) * k;
-        float dx = x - cx - far * fx_wave(a + 1.5708f), dy = y - cy - far * 0.75f * fx_wave(a);
-        if(dx < 0) dx = -dx;
-        if(dy < 0) dy = -dy;
-        // Close enough to the real distance
-        const float deep = r - (dx > dy ? dx + dy * 0.4f : dy + dx * 0.4f);
-        if(deep > best) best = deep;
-    }
-    return best;
+            if(dark > 0 && shade(x, y, dark)) cell[y][x] = CellBlack;
+        }
+    show(c, ColorXOR);
 }
 
 static void blast(Canvas* c, uint32_t t, bool big) {
-    t = t / 80 * 80;
-    const float cx = 64, cy = big ? 32 : 42, size = big ? 30 : 13;
+    t = t / 70 * 70;
+    const float cx = 64, cy = big ? 33 : 42, size = big ? 27 : 11;
     const uint32_t end = big ? BOOM_MS - 200 : POP_MS - 100;
-    const float at = t / (float)end, k = at > 0.3f ? 1 : 0.25f + 0.75f * at / 0.3f;
+    const float at = t / (float)end, k = at > 0.28f ? 1 : 0.2f + 0.8f * (1 - (1 - at / 0.28f) * (1 - at / 0.28f));
     if(at < 1) {
+        // Where the puffs of the cloud are. Later on they rise and get thinner.
+        float px[9], py[9], pr[9];
+        const float gone = at < 0.4f ? 0 : (at - 0.4f) / 0.6f;
+        for(int i = 0; i < 9; i++) {
+            const float a = i * 0.785f + fx_dice(i, 21) * 0.6f, far = i == 8 ? 0 : size * k * (0.75f + 0.5f * fx_dice(i, 22)) * (1 + 0.25f * gone);
+            px[i] = cx + far * fx_wave(a + 1.5708f);
+            py[i] = cy + far * 0.7f * fx_wave(a) - gone * size * 0.45f;
+            pr[i] = size * (i == 8 ? 0.95f : 0.46f + 0.32f * fx_dice(i, 23)) * k * (1 - 0.35f * gone);
+        }
         memset(cell, 0, sizeof(cell));
-        const float gone = at < 0.45f ? 0 : (at - 0.45f) / 0.55f; // then it falls apart, block by block
         for(int y = 0; y < DOWN; y++)
             for(int x = 0; x < ACROSS; x++) {
-                const float deep = inside(x * CELL + 2, y * CELL + 2, cx, cy, size, k);
-                if(deep < 0 || fx_dice(y * 40 + x, 5) < gone) continue;
-                const int ring = (int)(deep / (big ? 4.5f : 3.2f));
-                // Rings that move outward while it's hot, and only smoke after that
-                put(x, y, at > 0.45f ? CellMesh : ring == 0 ? CellSolid : (ring + (int)(t / 160)) % 3 ? CellWhite : CellMesh);
+                // Four clouds inside of each other: the edge, bright, a mesh, and white-hot
+                static const float sizes[] = {1, 1, 0.7f, 0.42f};
+                int deep = 0;
+                float best = 0;
+                for(int n = 0; n < (gone > 0 ? 1 : 4) && deep == n; n++)
+                    for(int i = 0; i < 9; i++) {
+                        const float dx = x * CELL + 1 - cx - (px[i] - cx) * sizes[n], dy = y * CELL + 1 - cy - (py[i] - cy) * sizes[n];
+                        const float r = pr[i] * sizes[n] - (n == 1 ? 2.8f : 0), left = r * r - dx * dx - dy * dy;
+                        if(r <= 0 || left <= 0) continue;
+                        deep = n + 1;
+                        if(left > best * r * r) best = left / (r * r);
+                        if(n || !gone) break;
+                    }
+                if(!deep) continue;
+                if(gone > 0) { // only smoke
+                    if(shade(x, y, (0.3f + best * 0.5f) * (1 - gone))) cell[y][x] = CellBlack;
+                } else
+                    cell[y][x] = deep == 1 || (deep == 3 && (x + y) & 1) ? CellBlack : CellWhite;
             }
-        show(c, at > 0.45f ? ColorXOR : ColorBlack);
+        show(c, gone > 0 ? ColorXOR : ColorBlack);
     }
     // Pieces that fly away
     canvas_set_color(c, ColorXOR);

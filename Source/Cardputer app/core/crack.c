@@ -134,7 +134,7 @@ void crack_hit(Pc* p, int32_t force) {
 void crack_walk(const Glass* g, uint32_t clock, CrackLine line, void* to) {
     for(int i = 0; i < g->count; i++) {
         const Crack* k = &g->crack[i];
-        const float size = shown(k, clock), reach = 5 + 66 * size;
+        const float size = shown(k, clock), reach = 4 + CRACK_REACH * size;
         const int rays = CRACK_RAYS + k->seed % 3;
         const int seen = 3 + (int)(size * 1.5f * (rays - 3));
         const float turn = dice(k->seed, 0) * 6.2832f;
@@ -185,9 +185,7 @@ void crack_walk(const Glass* g, uint32_t clock, CrackLine line, void* to) {
 // ---------- for a screen with only black ----------
 
 static void dot(uint8_t* dots, int x, int y) {
-    // Two by two, to match the other effects
-    if(x >= 0 && y >= 0 && x < 128 && y < 64)
-        for(int i = 0; i < 2; i++) dots[(y / 2 * 2 + i) * 16 + x / 8] |= 3 << x % 8 / 2 * 2;
+    if(x >= 0 && y >= 0 && x < 128 && y < 64) dots[y * 16 + x / 8] |= 1 << x % 8;
 }
 
 static void dot_line(void* to, float x1, float y1, float x2, float y2, float deep) {

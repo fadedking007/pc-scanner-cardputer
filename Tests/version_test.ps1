@@ -27,6 +27,17 @@ Check 'the daily check, a new one' $new $false $false $false $true $null 1 'Vers
 Check 'the daily check is off' $new $false $false $true $true $null 0 ''
 Check 'not during a game' $new $false $true $false $true $null 0 ''
 Check 'not twice a day' $new $false $false $false $false $null 0 ''
+# Plugging in the cable
+function Plug([string]$name, [int]$ago, [bool]$off, [int]$want) {
+    $script:web = $new; $script:checkAsked = $false; $script:game = $null; $script:newer = $null; $script:notes = @(); $script:asks = 0; $script:checkTask = $null
+    $script:checkNext = (Get-Date).AddHours(20); $script:checkedAt = (Get-Date).AddSeconds(-$ago)
+    if ($off) { [IO.File]::WriteAllText($noCheckFile, 'x') } else { Remove-Item -LiteralPath $noCheckFile }
+    Request-Check; foreach ($i in 1..4) { Watch-Version }; Request-Check; foreach ($i in 1..4) { Watch-Version }
+    "{0}: {1} -> asked {2} times" -f $(if ($script:asks -eq $want) { 'ok  ' } else { $script:bad++; 'FAIL' }), $name, $script:asks
+}
+Plug 'plugged in twice in a row, it asks once' 3600 $false 1
+Plug 'a loose cable does not ask over and over' 10 $false 0
+Plug 'plugged in with the check off' 3600 $true 0
 Remove-Item -LiteralPath $noCheckFile
 
 # Installing while newer versions come out
