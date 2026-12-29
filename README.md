@@ -10,22 +10,27 @@ Made for the **M5Stack Cardputer Adv**. Got a Flipper Zero? There's a [version f
 
 ## Drive with it
 
-Get in a car in **BeamNG.drive** and it wakes up by itself. It shakes when you launch, leans in the corners, and gets slammed around when you crash.
+Get in a car in **BeamNG.drive** and it wakes up by itself. It shakes when you launch, leans in the corners, and gets slammed around when you crash. Hit something hard enough and **the screen cracks**.
 
-| Launch it, crash it | Real navigation |
+| Launch it, crash it | Wreck it, and the screen cracks |
 |---|---|
-| ![A drive in BeamNG: launching, crashing and following the map](Pictures/demo.webp) | ![Driving a route with two stops](Pictures/navigation.webp) |
-| Speed, revs, gears and a shift light, straight from the car | It copies the route from the game's own map and guides you there |
+| ![A drive in BeamNG: launching, crashing and following the map](Pictures/demo.webp) | ![Three crashes crack the screen more and more, then a reset fixes it](Pictures/cracked-screen.webp) |
+| Speed, revs, gears and a shift light, straight from the car | Harder hits make bigger cracks. Reset the car and the glass is new again |
 
-| Gauge cluster | Brakes that cook |
+| Real navigation | Gauge cluster |
 |---|---|
-| ![Accelerating through the gears, then letting off the gas](Pictures/gauge-cluster.webp) | ![Brakes heating up until they're critical](Pictures/brakes.webp) |
-| Boost, oil, water, fuel and horsepower, all moving live | Every corner's temperature, from normal to hot to critical |
+| ![Driving a route with two stops](Pictures/navigation.webp) | ![Accelerating through the gears, then letting off the gas](Pictures/gauge-cluster.webp) |
+| It copies the route from the game's own map and guides you there | Boost, oil, water, fuel and horsepower, all moving live |
 
-| Feel the g-forces | Break it, get a code |
+| Brakes that cook | Feel the g-forces |
 |---|---|
-| ![G-force meter, with a crash](Pictures/g-force.webp) | ![Clearing car codes one at a time, then all at once](Pictures/car-codes.webp) |
-| With a graph, and your hardest crash | Real-looking trouble codes for what's broken on the car |
+| ![Brakes heating up until they're critical](Pictures/brakes.webp) | ![G-force meter, with a crash](Pictures/g-force.webp) |
+| Every corner's temperature, from normal to hot to critical | With a graph, and your hardest crash |
+
+| Break it, get a code | Speed limits and a shift light |
+|---|---|
+| ![Clearing car codes one at a time, then all at once](Pictures/car-codes.webp) | ![Passing the speed limit, then the redline](Pictures/speed-limit.webp) |
+| Real-looking trouble codes for what's broken on the car | The sign flashes when you speed, and the light when it's time to shift |
 
 **Eight screens** to flip through while you drive:
 
@@ -140,9 +145,13 @@ One box for each corner of the car, in °C: front left (FL), front right (FR), r
 
 ### Speed limits and the shift light
 
-![Passing the speed limit, then the redline](Pictures/speed-limit.webp)
-
 The sign shows the limit of the road you're on. It starts flashing 5 mph over, faster the more you speed, and stays dark from 20 mph over. The shift light flashes from close to the redline, faster towards the limiter.
+
+### Cracked screen
+
+The Cardputer's screen breaks along with your car. A small bump does nothing, a hard crash leaves a big crack, and every new hit adds to it. Reset or repair the car, or get in another one, and the cracks are gone. The numbers stay readable, even in a total wreck.
+
+It's only a picture, your real screen is fine. Turn it off with **Cracked screen** in the settings, under **BeamNG**.
 
 ### After you play
 
@@ -213,7 +222,7 @@ Nearly everything can be changed or turned off on the Cardputer itself:
 
 - **Screen:** brightness, dark screen, screen saver, startup screen
 - **PC and games:** °F or °C, how long cleared codes stay away, game mode
-- **BeamNG:** mph or km/h, speed limit, turn alerts, shift light, shakes, lean and bumps, coordinates, brake limits
+- **BeamNG:** mph or km/h, speed limit, turn alerts, shift light, shakes, cracked screen, lean and bumps, coordinates, brake limits
 - **Warnings:** which ones, at what limit, and how they show up
 
 > **Sensitive to flashing lights?** The shift light flashes 2 to 5 times a second. The speed limit sign flashes up to 5 times a second when you're speeding. Turn off **Shift light** and **Speed limit** in the settings, under **BeamNG**, and **Crash shake**, **Tach shake** and **Lean and bumps** if moving pictures bother you.
@@ -230,6 +239,7 @@ To look for one right away, right-click the orange gauge near the clock and pick
 
 | Version | |
 |---|---|
+| **7.5** | The screen cracks when you wreck your car, until you reset it |
 | **7.4** | The first version on this page |
 
 ## What you need

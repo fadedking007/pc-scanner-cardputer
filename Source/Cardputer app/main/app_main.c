@@ -26,7 +26,7 @@
 #define FRAME_MS 100
 #define LOST_MS 6000
 #define LINE_MAX 240
-#define BUILD 15 // goes up when only this version changes, so that its installer knows
+#define BUILD 16 // goes up when only this version changes, so that its installer knows
 
 // The same words as on the Flipper, for the shared key handling
 typedef enum { InputKeyUp, InputKeyDown, InputKeyRight, InputKeyLeft, InputKeyOk, InputKeyBack } InputKey;
@@ -492,7 +492,7 @@ void app_main(void) {
     uint8_t saved[SetCount];
     size_t n = sizeof(saved);
     memcpy(saved, p->set, n);
-    if(nvs_get_blob(store, "set1", saved, &n) == ESP_OK && n == sizeof(saved) && pc_settings_ok(saved)) memcpy(p->set, saved, n);
+    if(nvs_get_blob(store, "set1", saved, &n) == ESP_OK && n >= 31 && pc_settings_ok(saved)) memcpy(p->set, saved, n); // an older version had fewer
     memcpy(saved, p->set, sizeof(saved));
     uint8_t v;
     if(nvs_get_u8(store, "volume", &v) == ESP_OK && v <= 10) sound_volume = v;

@@ -765,7 +765,7 @@ static void page_settings(Canvas* c, const Pc* p) {
         "Dark screen",
 #endif
          "Temps in", "Auto-flip", "Warnings", "- Buzz", "- Flash", "- Message",
-        "- Red light", "- CPU temp", "- GPU temp", "- CPU use", "- GPU use", "Boot screen", "Game mode", "Speed in", "Shift light", "Codes return", "Low battery", "Tach shake", "Crash shake", "Coordinates", "Speed limit", "Screen saver", "Starts after", "Turn alerts", "Route opens map", "Brakes hot at", "Brakes critical", "Brake alerts", "Lean and bumps", "Test warning", "Show it now"};
+        "- Red light", "- CPU temp", "- GPU temp", "- CPU use", "- GPU use", "Boot screen", "Game mode", "Speed in", "Shift light", "Codes return", "Low battery", "Tach shake", "Crash shake", "Coordinates", "Speed limit", "Screen saver", "Starts after", "Turn alerts", "Route opens map", "Brakes hot at", "Brakes critical", "Brake alerts", "Lean and bumps", "Cracked screen", "Test warning", "Show it now"};
     static const char* const folders[FOLDERS] = {"Screen", "PC and games", "BeamNG", "Warnings"};
     static const char* const titles[FOLDERS + 1] = {"SETTINGS", "SCREEN", "PC", "BEAMNG", "WARNINGS"};
     char t[40];

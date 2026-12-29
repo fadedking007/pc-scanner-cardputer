@@ -41,8 +41,21 @@ static void drives(void){
  feed(&p,"R,901,5,88,79,51,93,81,Roblox");CK(recap_sheets(&p)==1&&p.game.sheet==0);
  p.set[SetGame]=0;p.page=1;feed(&p,"M,-1,");feed(&p,"M,3,Roblox");CK(p.page==1);
  p.folder=4;p.set_sel=1;p.page=PAGE_SETTINGS;shot(&p,"s1.pbm");}
+static void cr(Pc*a,int ms){while(ms>0){a->drive.clock+=40;Pc*p=a;drive_tick(p,a->drive.clock);ms-=40;}}
+static void cracks(void){static Pc a;char b[80];pc_init(&a);a.set[SetBoot]=0;a.set[SetLean]=a.set[SetCrash]=0;a.frame=50;rd(&a,45,60,60,70,1);feed(&a,"M,5,BeamNG.drive");feed(&a,"N,1");feed(&a,"I,0,0,0,7000,Ibishu Covet");feed(&a,"J,2012");a.page=PAGE_DRIVE;a.drive.view=0;feed(&a,"D,1000,0,4,2600,5200,0,90,60,95,0,30,0,0");a.drive.clock=5000;
+ Glass*g=&a.drive.glass;CK(a.set[SetCracks]==1);feed(&a,"P,10,-200,0,3000");CK(!g->count); /* an old PC program never says when it's fixed */
+ feed(&a,"w,0,7");CK(g->known&&!g->count);feed(&a,"P,10,-20,0,150");CK(!g->count);
+ feed(&a,"P,10,-200,0,600");CK(g->count==1&&g->crack[0].size==30);feed(&a,"P,10,-200,0,1500");CK(g->count==1&&g->crack[0].size==51);
+ cr(&a,600);feed(&a,"P,0,0,-500,900");cr(&a,600);CK(g->count==1); /* landing hard without any damage */
+ shot(&a,"cr0.pbm");feed(&a,"w,4000,7");cr(&a,600);shot(&a,"cr1.pbm");int n=g->count;feed(&a,"P,10,-200,0,2500");cr(&a,600);CK(g->count>=n);feed(&a,"w,16000,7");cr(&a,600);shot(&a,"cr2.pbm");feed(&a,"w,45000,7");feed(&a,"P,0,0,0,4500");cr(&a,600);shot(&a,"cr3.pbm");feed(&a,"w,200000,7");cr(&a,900);shot(&a,"cr4.pbm");CK(g->count<=CRACKS);
+ {static Pc q;pc_init(&q);q.set[SetBoot]=0;q.frame=50;rd(&q,45,60,60,70,1);q.page=PAGE_SETTINGS;int seen=0;for(int f=1;f<=FOLDERS;f++)for(int i=0;i<pc_rows(f);i++){q.folder=f;q.set_sel=i;if(pc_row(f,i)==SetCracks&&!seen){seen=1;shot(&q,"crs0.pbm");pc_next(&q,SetCracks);CK(!q.set[SetCracks]);shot(&q,"crs1.pbm");}}CK(seen);}
+ for(int v=1;v<8;v++){a.drive.view=v;sprintf(b,"cr%d.pbm",4+v);shot(&a,b);}a.drive.view=0;
+ a.set[SetCracks]=0;shot(&a,"cr12.pbm");a.set[SetCracks]=1;for(int i=0;i<40;i++){feed(&a,"P,0,0,0,9000");cr(&a,600);}CK(g->count<=CRACKS);for(int i=0;i<g->count;i++)CK(g->crack[i].size<=100);
+ feed(&a,"w,0,8");cr(&a,80);CK(!g->count);shot(&a,"cr13.pbm");feed(&a,"w,30000,9");CK(g->count>0);feed(&a,"w,100,9");CK(!g->count);feed(&a,"w,5000,9");CK(g->count>0);feed(&a,"w,x,9");feed(&a,"w,-5,9");feed(&a,"w,5000");CK(g->count>0&&g->damage==5000);a.drive.state=DriveClosed;cr(&a,80);CK(!g->count);
+ srand(4);for(int i=0;i<20000;i++){pc_init(&a);g->known=1;a.drive.clock=rand();a.drive.count=rand();a.drive.state=DriveOn;for(int k=rand()%12;k>=0;k--){sprintf(b,"P,0,0,0,%d",rand()%9999);feed(&a,b);a.drive.clock+=rand()%900;sprintf(b,"w,%d,1",rand()%150000);feed(&a,b);}crack_tick(&a);for(int k=0;k<g->count;k++)CK(g->crack[k].x<128&&g->crack[k].y<64);}
+}
 static void navs(void){static Pc a;pc_init(&a);a.set[SetBoot]=0;a.frame=50;rd(&a,45,60,60,70,1);feed(&a,"M,5,BeamNG.drive");feed(&a,"N,1");feed(&a,"I,0,0,0,7000,Ibishu Covet");a.page=PAGE_DRIVE;a.drive.view=0;dl(&a,1000,0,4,2200,4000,0);drive_tick(&a,1000);Nav*n=&a.drive.nav;char b[300],s[200];
- CK(sizeof(a.set)==31&&a.set[SetTurns]==1&&!a.set[SetRoute]&&!nav_state(&a));feed(&a,"n,2,1,2,500,5,100,1000,0,60,0");CK(nav_state(&a)&&a.drive.view==0);a.set[SetRoute]=1;
+ CK(sizeof(a.set)==32&&a.set[SetTurns]==1&&!a.set[SetRoute]&&!nav_state(&a));feed(&a,"n,2,1,2,500,5,100,1000,0,60,0");CK(nav_state(&a)&&a.drive.view==0);a.set[SetRoute]=1;
  feed(&a,"n,0,0,0,0,0,0,0,0,0,0");CK(a.drive.view==0);feed(&a,"n,3,1,2,500,5,100,1000,0,60,0");CK(a.drive.view==VIEW_MAP&&n->near==500&&!nav_soon(&a)&&!n->ping);
  a.drive.view=0;feed(&a,"n,3,1,2,480,5,100,980,2,60,0");feed(&a,"n,4,3,2,480,5,100,980,2,60,0");CK(a.drive.view==0);
  drive_tick(&a,1500);CK(nav_near(&a)==469);drive_tick(&a,9000);CK(!nav_state(&a));a.drive.state=DriveQuiet;CK(nav_state(&a)==NavNew);a.drive.state=DriveOn;
@@ -266,9 +279,16 @@ int main(int ac,char**av){theme_pick(getenv("THEME")?atoi(getenv("THEME")):0);if
   a.drive.view=1;for(int i=0;i<40;i++){STEP(v<40?6:4,100);FG;}
   feed(&a,"P,-60,-700,40,1900");for(int i=0;i<22;i++){STEP(-34,0);FG;}
   a.drive.view=VIEW_MAP;float x=-185,y=0,h=90;for(int i=0;i<110;i++){STEP(v<17?9:v>19?-4:0.4f,60);float d=v*0.066f;if(x<-102)h=90;else if(h>0)h-=d/12*57.3f;if(h<0)h=0;x+=d*sinf(h/57.3f);y+=d*cosf(h/57.3f);if(h==0)x+=(-90-x)*0.2f;sprintf(b,"O,%d,%d,%d",(int)(x*4),(int)(y*4),(int)(h*10));feed(&a,b);FG;}
+  set="cracks";fr=0;pc_init(&a);a.set[SetBoot]=0;a.set[SetWarn]=0;a.wireless=1;rd(&a,45,60,60,70,1);feed(&a,"M,5,BeamNG.drive");feed(&a,"N,1");feed(&a,"I,0,0,0,7000,Ibishu Covet");feed(&a,"J,2012");a.page=PAGE_DRIVE;feed(&a,"w,0,1");
+  t=10000;v=30;g=3;a.drive.view=0;for(int i=0;i<16;i++){STEP(6,100);FG;}
+  feed(&a,"P,-350,150,20,700");feed(&a,"w,2600,1");for(int i=0;i<26;i++){STEP(i<5?-30:5,i<5?0:100);FG;}
+  feed(&a,"P,500,-300,30,1500");feed(&a,"w,14000,1");for(int i=0;i<26;i++){STEP(i<6?-40:7,i<6?0:100);FG;}
+  a.drive.view=1;for(int i=0;i<16;i++){STEP(6,100);FG;}
+  feed(&a,"P,-300,-900,80,3600");feed(&a,"w,62000,1");for(int i=0;i<34;i++){STEP(-60,0);FG;}
+  feed(&a,"w,0,2");for(int i=0;i<22;i++){STEP(0,0);FG;}
   set="savers";fr=0;pc_init(&a);a.set[SetBoot]=0;a.live=1;a.h12=1;a.now=2*3600+45*60;static const int order[]={1,4,5,3};for(int s=0;s<4;s++){a.set[SetSaver]=order[s];a.drive.clock=100000;saver_start(&a);for(int i=0;i<(s==3?30:50);i++){a.drive.clock+=66;FG;}}}
  if(getenv("VIS"))vis();
  drives();
  srand(1);Pc z;pc_init(&z);for(int n=0;n<400000;n++){char l[161];int m=rand()%160;for(int i=0;i<m;i++)l[i]="0123456789,-*SHCGAF\x80 WE=+ZB"[rand()%28];l[m]=0;if(rand()%2&&m>6){l[0]="SHCGWFEZBDNMRITKL"[rand()%17];l[1]=',';unsigned char x=0;for(int i=0;i<m-3;i++){if(l[i]=='*')l[i]='1';x^=l[i];}sprintf(l+m-3,"*%02X",x);}pc_parse(&z,l);
   if(n%3==0){char b[200]="S";for(int i=0;i<19;i++)sprintf(b+strlen(b),",%d",rand()%5?rand()%(i>8?2000000:140):-1);feed(&z,b);}z.page=n%PAGES;z.drive.view=n%5;z.game.sheet=n%7;if(n%11==0){char b[200];sprintf(b,"R,%d,%d,1,2,3,4,5,x",n%50,n%99);feed(&z,b);sprintf(b,"T,%d,%d,%d,%d,%d,%d,%d,%d,1",n%50,rand()%99999999,rand()%99999999,rand()%99999999,rand()%99999999,rand()%99999999,rand()%99999999,rand()%99999999);feed(&z,b);sprintf(b,"K,%d,%d,%d,%d,%d,%d,Some Really Long Car Name Here",n%50,rand()%8,rand()%99999999,rand()%99999999,rand()%99999999,rand()%99999999);feed(&z,b);sprintf(b,"I,%d,%d,%d,%d,Car",rand()%8,rand()%99999999,rand()%2,rand()%30000);feed(&z,b);}if(n%9==0)dl(&z,n*40%99999,rand()&0xffff,rand()%12,rand()%12000,rand()%12000,rand()&0xffff);z.series=n%4;z.sel=n%14;z.job=n%5;z.fix=n%8;z.folder=n%7;z.set_sel=n%23;if(n%50==0)z.live=0;if(n%30==0)z.booting=0;if(n%7==0)pc_next(&z,rand()%SetCount);if(n%500==0)pc_warn_test(&z);if(n%900==0)z.testing=0;pc_check(&z);pc_offer(&z);if(n%13==0)pc_battery(&z,rand()%110-3,rand()%4==0);if(n%40==0)z.low_show=0;if(!pc_settings_ok(z.set))puts("BADSET");z.frame++;if(n%10==0)pc_draw(0,&z);}
- printf("good %u bad %u\n",z.lines,z.bad);navs();brakes();order();eight();return 0;}
+ printf("good %u bad %u\n",z.lines,z.bad);cracks();navs();brakes();order();eight();return 0;}

@@ -1,0 +1,17 @@
+# Checks the line about how damaged the car is, which cracks the screen. Works on Linux too.
+$code = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '../Files/PC_Scanner.ps1')) -replace "`r", ''
+foreach ($f in 'Read-Extra', 'Get-DentLine') { $a = $code.IndexOf("function $f"); . ([scriptblock]::Create($code.Substring($a, $code.IndexOf("`n}", $a) + 2 - $a))) }
+$bad = 0
+$script:trip = @{ Cars = @{}; Seen = @{}; Resets = 0; Crashes = 0; Jump = 0; LastId = ''; CrashAt = [datetime]::MinValue }
+function Check($name, $ok, $got) { "{0}: {1} -> {2}" -f $(if ($ok) { 'ok  ' } else { $script:bad++; 'FAIL' }), $name, $got }
+$script:dent = $script:dentSent = $script:dentMark = ''; $script:dentLife = 5; $script:dentWhen = [datetime]::MinValue
+Check 'nothing before the mod says something' ($null -eq (Get-DentLine)) ''
+function Say([string]$id, [int]$damage, [int]$resets) { Read-Extra "PCSCANNER|2|$id|Covet|0|0|$damage|$resets|0|0|7000"; Get-DentLine }
+$l = Say 1 0 0; Check 'a new car' ($l -eq 'w,0,6') $l
+$l = Say 1 0 0; Check 'not the same thing twice' ($null -eq $l) "'$l'"
+$l = Say 1 4210 0; Check 'damage goes right away' ($l -eq 'w,4210,6') $l
+$script:dentWhen = (Get-Date).AddSeconds(-6); $l = Say 1 4210 0; Check 'and again after a while, in case it got lost' ($l -eq 'w,4210,6') $l
+$l = Say 1 0 1; Check 'a reset' ($l -eq 'w,0,7') $l
+$l = Say 1 0 2; Check 'every reset counts' ($l -eq 'w,0,8') $l
+$l = Say 9 700 2; Check 'another car' ($l -eq 'w,700,9') $l
+exit [int]($bad -gt 0)

@@ -35,7 +35,7 @@ param([switch]$Background)
 
 $ErrorActionPreference = 'SilentlyContinue'
 $None = -1
-$version = '7.4'
+$version = '7.5'
 $appVersion = '7.4'   # the app that comes with it. It only changes when the app does
 $source = 'https://raw.githubusercontent.com/fadedking007/pc-scanner-cardputer/main/'
 
@@ -1224,6 +1224,11 @@ $script:trip = $null
 $script:extra = ''         # the last lights, codes and car name, ready for the Flipper
 $script:extraSent = ''
 $script:extraWhen = [datetime]::MinValue
+$script:dent = ''          # how damaged the car is, for the cracks in the screen
+$script:dentSent = ''
+$script:dentWhen = [datetime]::MinValue
+$script:dentMark = ''
+$script:dentLife = Get-Random -Maximum 9000
 $driveLog = Join-Path $PSScriptRoot 'BeamNG_drives.txt'
 $recordFile = Join-Path $PSScriptRoot 'BeamNG_record.txt'
 
@@ -1281,6 +1286,9 @@ function Read-Extra([string]$text) {
     $t.LastId = $id
     $t.Seen[$id] = @{ Resets = $resets; Damage = $damage }
     $t.Jump = [math]::Max($t.Jump, [int]$f[9])
+    # The second number changes with every reset and every other car, so the cracks know when to go away
+    if ("$id/$resets" -ne $script:dentMark) { $script:dentMark = "$id/$resets"; $script:dentLife++ }
+    $script:dent = 'w,{0},{1}' -f [math]::Min($damage, 9999999), $script:dentLife
     $script:extra = 'I,{0},{1},{2},{3},{4}' -f $f[4], $f[5], $f[8], $f[10], $name
 }
 
@@ -1291,6 +1299,15 @@ function Get-ExtraLine {
     $script:extraSent = $script:extra
     $script:extraWhen = Get-Date
     return $script:extra
+}
+
+# How damaged the car is, if that changed or it's been a while
+function Get-DentLine {
+    if (-not $script:dent) { return $null }
+    if ($script:dent -eq $script:dentSent -and ((Get-Date) - $script:dentWhen).TotalSeconds -lt 5) { return $null }
+    $script:dentSent = $script:dent
+    $script:dentWhen = Get-Date
+    return $script:dent
 }
 
 # The lines for the Flipper's recap. Also writes the drive down.
@@ -1641,6 +1658,8 @@ function Send-Driving([int]$ms, [scriptblock]$send) {
                 $next = $w.ElapsedMilliseconds + 33
                 & $send $line
                 $g = Get-ForceLine
+                $dent = Get-DentLine
+                if ($dent) { & $send $dent }
                 if ($g) { & $send $g }
                 $turn = Get-NavLine
                 if ($turn) { & $send $turn }

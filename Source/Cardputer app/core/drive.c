@@ -146,6 +146,7 @@ void force_line(Pc* p, const char* s) {
     if(all > d->g_max) d->g_max = all;
     if(v[3] <= 0) return;
     if(v[3] > d->g_hit) d->g_hit = v[3];
+    crack_hit(p, v[3]);
     // A light bump moves it 4 dots and a big crash 11. Smaller ones don't cut a big one short.
     uint8_t far = v[3] >= 1500 ? 11 : 3 + v[3] * 8 / 1500;
     if(!p->set[SetCrash]) return;
@@ -491,6 +492,7 @@ void drive_tick(Pc* p, uint32_t now) {
     uint32_t gap = now - d->clock;
     d->clock = now;
     swing(p, gap);
+    crack_tick(p);
     // It always starts lit. Adding up the beats keeps it even while the speed changes.
     if(!drive_shift(p) || gap > 1000)
         d->flash = 0;
@@ -1183,7 +1185,7 @@ void gauges_draw(Canvas* c, const Pc* p); // in color, see gauges.c
 #define CLUSTER cluster_draw
 #endif
 
-void drive_draw(Canvas* c, const Pc* p) {
+static void draw_all(Canvas* c, const Pc* p) {
     static void (*const views[DRIVE_VIEWS])(Canvas*, const Pc*) = {
         view_race, view_dial, CLUSTER, view_codes, view_best, view_force, view_map, brake_draw};
     const Drive* d = &p->drive;
@@ -1237,4 +1239,9 @@ void drive_draw(Canvas* c, const Pc* p) {
         mid(c, 64, 42, "Start driving and your");
         mid(c, 64, 52, "dashboard shows up here");
     }
+}
+
+void drive_draw(Canvas* c, const Pc* p) {
+    draw_all(c, p);
+    if(p->drive.count && p->drive.state != DriveClosed) crack_draw(c, p); // on top of everything
 }
