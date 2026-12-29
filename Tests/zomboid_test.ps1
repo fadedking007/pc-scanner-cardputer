@@ -50,6 +50,15 @@ Send-Zomboid 300 { param($l) $script:got += $l }; Check 'the game with the mod' 
 $script:zomb.Seen = (Get-Date).AddSeconds(-9); Check 'no news for a while' ((Get-ZombNews).q[0] -eq 'z,q,1') ''
 $l = Get-ZombGoodbye; Check 'the game was closed' ($l -eq 'z,q,0' -and -not $script:roads) $l; $script:zomb.Until = [datetime]::MinValue; Check 'and that is it' ($null -eq (Get-ZombGoodbye)) ''
 Remove-Item $zombFile; $script:got = @(); Send-Zomboid 100 { param($l) $script:got += $l }; Check 'without the mod it says it waits' ($script:got[0] -eq 'z,q,1' -and $script:got.Count -eq 1) ($script:got -join ' ')
+# what happened, for the recap
+function Look([hashtable]$c = @{}) {
+    $script:look = [int]$script:look + 1; $v = @{ H = 90; Hours = 200; K = 37; Min = 5; Mood = '0'; B = '100,0,0'; Do = '0|-1|-1|0|0|Walking'; X = 10900; L = 5; Dead = 0 }; foreach ($k in $c.Keys) { $v[$k] = $c[$k] }
+    [void](Read-ZombText "PCSCANPZ|1|$(5000 + $script:look)|42|0|0|$($v.Dead)`nSTAT|$($v.H)|0|0|0|95|0|0|0|0|0|0|0|370|97|140`nLIFE|$($v.Hours)|$($v.K)|14|$($v.Min)|9|7`nMOOD|000$($v.Mood)00000000000000000000`nBODY|$((@($v.B) + @('100,0,0') * 16) -join '|')`nDO|$($v.Do)`nPOS|$($v.X)|9800|0|0|1`nSKILL|$($v.L)|50|Fitness`nSKILL|0|25|Long Blunt`nEND|$(5000 + $script:look)`n"); Add-ZombTrip
+}
+New-ZombTrip; Look; Look @{ K = 40; X = 10910 }; Look @{ K = 40; X = 10910; H = 70; Mood = '3'; B = '80,3,20' }; Look @{ K = 40; X = 10910; H = 72; Mood = '4'; B = '80,258,20' }; Look @{ K = 40; X = 10910; H = 65; B = '80,770,20' }; Look @{ K = 40; X = 10910; H = 66; B = '80,258,20' }
+$r = @{ K = 40; X = 10910; B = '80,258,20'; L = 6 }; Look ($r + @{ Do = '2|100|9|10|220|Book' }); Look ($r + @{ Do = '2|200|9|22|220|Book' }); Look ($r + @{ Do = '3|100|9|0|0|Apple' }); Look ($r + @{ Do = '3|500|9|0|0|Apple' }); Look ($r + @{ Do = '4|900|9|0|0|Plank' }); Look ($r + @{ Do = '4|100|9|0|0|Plank' })
+Look ($r + @{ Do = '7|-1|-1|0|0|'; Min = 10 }); Look ($r + @{ Do = '7|-1|-1|0|0|'; Min = 50 }); $r.X = 10950; Look ($r + @{ Do = '0|-1|-1|0|0|Driving' }); $r.X = 20000; Look $r; Look @{ Dead = 1 }; Look @{ Dead = 1 }; Look @{ Hours = 0; K = 0; L = 0 }; Look @{ Hours = 0; K = 2; L = 1 }; Look @{ Hours = 900; K = 500; L = 9 }
+$l = @(Get-ZombTripLines $script:zombTrip 77); Check 'the recap' ($l[0] -eq 'z,g,77,5,1,900,27,65,1,2,1,1,10,40,12,1,2,40,2' -and $l[1] -match '^z,u,77,0,0,1,Fitness$' -and $l.Count -eq 2) ($l -join ' '); $l = @(Get-ZombTripLines $script:zombTrip 78); Check 'a record only once' ($l[0] -like 'z,g,78,5,0,*' -and @(Get-Content $zombLog).Count -eq 2) (Get-Content $zombLog)[0]
 Remove-Item $tmp -Recurse -Force
 # The mod goes in the right place, comes along with an update, and stays out if you removed it
 $tmp = Join-Path ([IO.Path]::GetTempPath()) 'pcs_zomb_in'; if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }; [void](New-Item -ItemType Directory "$tmp/Zomboid", "$tmp/local/PC Scanner")

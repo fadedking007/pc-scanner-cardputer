@@ -39,8 +39,8 @@ param([switch]$Background)
 
 $ErrorActionPreference = 'SilentlyContinue'
 $None = -1
-$version = '8.0'
-$appVersion = '8.0'   # the app that comes with it. It only changes when the app does
+$version = '8.2'
+$appVersion = '8.2'   # the app that comes with it. It only changes when the app does
 $source = 'https://raw.githubusercontent.com/fadedking007/pc-scanner-cardputer/main/'
 
 # Only one copy at a time
@@ -1119,6 +1119,8 @@ function Stop-Game {
     Write-Log "game closed: $($g.Name), $minutes minutes, $($g.Count) readings"
     $trip = $script:trip
     $script:trip = $null
+    $zombs = $script:zombTrip
+    $script:zombTrip = $null
     if ($minutes -lt 1) { return }
     $average = { param($sum) if ($g.Count) { [int]($sum / $g.Count) } else { $None } }
     $script:gameNumber++
@@ -1128,6 +1130,7 @@ function Stop-Game {
         Line = 'R,' + ((@($script:gameNumber, $minutes, $g.CpuTemp, $g.GpuTemp, (& $average $g.Cpu), (& $average $g.Gpu), $g.Watts) + $g.Name) -join ',')
     }
     if ($trip -and $trip.Secs -ge 5) { $script:recap.Trip = @(Get-TripLines $trip $script:gameNumber) }
+    if ($g.Name -eq 'Project Zomboid' -and $zombs -and $zombs.Looks -ge 40) { $script:recap.Trip = @(Get-ZombTripLines $zombs $script:gameNumber) }
 }
 
 # Is a Roblox game really going? Roblox writes a line each time one is joined or left.
@@ -1642,7 +1645,7 @@ function Read-ZombFile {
         if ($stream.Length -gt 60000) { return }
         $bytes = New-Object byte[] $stream.Length
         $n = $stream.Read($bytes, 0, $bytes.Length)
-        [void](Read-ZombText ([Text.Encoding]::UTF8.GetString($bytes, 0, $n)))
+        if (Read-ZombText ([Text.Encoding]::UTF8.GetString($bytes, 0, $n))) { Add-ZombTrip }
     } catch { } finally { if ($stream) { $stream.Dispose() } }
 }
 
@@ -1788,6 +1791,77 @@ function Save-ZombTicks([int]$id, [int]$ticks) {
         if ($n -lt 10 -and $line -match '^(\s*)(?:\[[ xX]?\])?\s*(\S.*)$' -and (Get-Plain $Matches[2] 23)) { "$($Matches[1])[$(if ($ticks -shr $n -band 1) { 'x' } else { ' ' })] $($Matches[2])"; $n++ } else { $line }
     }
     [IO.File]::WriteAllText($zombList, ($lines -join "`r`n"))
+}
+
+# ---------- what happened in the game ----------
+
+# Adds up everything for the recap, from one look at the file to the next
+$zombLog = Join-Path $PSScriptRoot 'Zomboid_games.txt'
+$zombRecord = Join-Path $PSScriptRoot 'Zomboid_record.txt'
+$script:zombTrip = $null
+
+function New-ZombTrip {
+    $script:zombTrip = @{ Looks = 0; Kills = 0; Hours = 0; Damage = 0; Lowest = 100; Wounds = 0; Bandages = 0; Panics = 0; Deaths = 0; Walked = 0.0; Drove = 0.0
+        Pages = 0; Meals = 0; Crafted = 0; Slept = 0; Levels = 0; Ups = [ordered]@{}; Skills = @{}; Was = $null; Dead = $false }
+}
+
+function Add-ZombTrip {
+    if (-not $script:zombTrip) { New-ZombTrip }
+    $t = $script:zombTrip; $d = $script:zomb.Data
+    if ($script:zomb.Flags[1] -eq '1') { # the next character starts from nothing
+        if (-not $t.Dead) { $t.Deaths++; $t.Dead = $true; $t.Was = $null; $t.Skills = @{} }
+        return
+    }
+    $t.Dead = $false
+    if (-not $d.STAT -or -not $d.LIFE -or -not $d.DO -or -not $d.POS) { return }
+    $life = [int[]]$d.LIFE.Split('|'); $pos = [int[]]$d.POS.Split('|'); $do = $d.DO.Split('|')
+    $n = @{ Hours = $life[0]; Kills = $life[1]; Clock = $life[2] * 60 + $life[3]; Health = [int]$d.STAT.Split('|')[0]; X = $pos[0]; Y = $pos[1]
+        Kind = [int]$do[0]; Done = [int]$do[1]; Page = [int]$do[3]; What = "$($do[5])"
+        Hurt = @(if ($d.BODY) { foreach ($part in $d.BODY.Split('|')) { [int]$part.Split(',')[1] } }); Panic = if ("$($d.MOOD)".Length -gt 3) { [int]"$($d.MOOD[3])" } else { 0 } }
+    $w = $t.Was
+    # Another save was loaded
+    if ($w -and ($n.Hours -lt $w.Hours -or $n.Hours -gt $w.Hours + 3)) { $w = $null; $t.Skills = @{} }
+    $t.Was = $n; $t.Looks++; $t.Hours = $n.Hours
+    if ($n.Health -ge 0) { $t.Lowest = [math]::Min($t.Lowest, $n.Health) }
+    foreach ($s in $d.SKILL) {
+        $f = $s.Split('|'); $level = [int]$f[0]; $name = $f[2]
+        if ($t.Skills.ContainsKey($name) -and $level -gt $t.Skills[$name]) {
+            $from = if ($t.Ups.Contains($name) -and $t.Ups[$name][1] -eq $t.Skills[$name]) { $t.Ups[$name][0] } else { $t.Skills[$name] }
+            $t.Ups[$name] = @($from, $level); $t.Levels += $level - $t.Skills[$name]
+        }
+        $t.Skills[$name] = $level
+    }
+    if (-not $w) { return }
+    $t.Kills += [math]::Max(0, $n.Kills - $w.Kills)
+    if ($n.Health -ge 0 -and $w.Health -gt $n.Health) { $t.Damage += $w.Health - $n.Health }
+    if ($n.Hurt.Count -eq $w.Hurt.Count) {
+        for ($i = 0; $i -lt $n.Hurt.Count; $i++) {
+            $new = $n.Hurt[$i]; $old = $w.Hurt[$i]
+            if ($new -band (-bnot $old) -band 0x187E) { $t.Wounds++ }
+            if ($new -band 256 -and (-not ($old -band 256) -or ($old -band 512 -and -not ($new -band 512)))) { $t.Bandages++ }
+        }
+    }
+    if ($n.Panic -ge 3 -and $w.Panic -lt 3) { $t.Panics++ }
+    $far = [math]::Sqrt([math]::Pow($n.X - $w.X, 2) + [math]::Pow($n.Y - $w.Y, 2))
+    if ($far -lt 60) { if ($n.What -in 'Driving', 'In a vehicle') { $t.Drove += $far } else { $t.Walked += $far } }
+    $again = $n.Kind -ne $w.Kind -or $n.What -ne $w.What -or $n.Done -lt $w.Done
+    if ($again -and $n.Kind -eq 3) { $t.Meals++ }
+    if ($again -and $n.Kind -eq 4) { $t.Crafted++ }
+    if ($n.Kind -eq 2 -and $w.Kind -eq 2 -and $n.What -eq $w.What -and $n.Page -gt $w.Page) { $t.Pages += $n.Page - $w.Page }
+    if ($n.Kind -eq 7 -and $w.Kind -eq 7) { $slept = ($n.Clock - $w.Clock + 1440) % 1440; if ($slept -lt 240) { $t.Slept += $slept } }
+}
+
+# The lines for the recap. Also writes the game down.
+function Get-ZombTripLines($t, [int]$number) {
+    $record = 0
+    try { $record = [int][IO.File]::ReadAllText($zombRecord) } catch { }
+    $new = [int]($t.Kills -gt $record)
+    if ($new) { [IO.File]::WriteAllText($zombRecord, "$($t.Kills)") }
+    'z,g,' + ((@($number, $t.Kills, $new, $t.Hours, $t.Damage, $t.Lowest, $t.Wounds, $t.Bandages, $t.Panics, $t.Deaths, [int]$t.Walked, [int]$t.Drove, $t.Pages, $t.Meals, $t.Crafted, $t.Slept, $t.Levels)) -join ',')
+    $i = 0
+    foreach ($name in @($t.Ups.Keys | Sort-Object { $t.Ups[$_][0] - $t.Ups[$_][1] } | Select-Object -First 4)) { "z,u,$number,$i,$($t.Ups[$name][0]),$($t.Ups[$name][1]),$(Get-Plain $name 15)"; $i++ }
+    $miles = { param($m) '{0:N1}' -f ($m / 1609.344) }
+    Add-Content -Path $zombLog -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm')  $($t.Kills) zombies killed$(if ($new) { ' (new record)' }), alive for $([math]::Floor($t.Hours / 24)) days $($t.Hours % 24) h, $($t.Damage)% damage, lowest health $($t.Lowest)%, $($t.Wounds) wounds, $($t.Bandages) bandages, $($t.Panics) panics, $($t.Deaths) deaths, walked $(& $miles $t.Walked) miles, drove $(& $miles $t.Drove) miles, $($t.Pages) pages, $($t.Meals) meals, $($t.Crafted) crafted, slept $([int]($t.Slept / 60)) h, $($t.Levels) level ups"
 }
 
 # ---------- what goes to the Flipper ----------

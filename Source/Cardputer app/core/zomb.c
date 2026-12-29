@@ -38,6 +38,10 @@ static void watch(Pc* p) {
         const int limit = i ? high[pick] : low[pick];
         const bool on = pick && v[i] >= 0 && p->set[SetZAlert] && z->state != ZDead;
         const bool bad = on && (i ? v[i] >= limit : v[i] <= limit), fine = !on || (i ? v[i] < limit - 4 : v[i] > limit + 4);
+        // For Smart Swap: once at the limit, and again each time it gets a lot worse
+        const uint8_t worse = !pick || v[i] < 0 || (i ? v[i] < limit : v[i] > limit) ? 0 : 1 + (i ? v[i] - limit : limit - v[i]) / 15;
+        if(worse > z->worse[i]) z->due |= 1 << (i ? SwapNeed : SwapHealth), z->worse[i] = worse;
+        if(!worse && (!pick || (i ? v[i] < limit - 4 : v[i] > limit + 4))) z->worse[i] = 0;
         if(bad && !(z->alert >> i & 1)) {
             z->alert |= 1 << i;
             z->alert_frame = p->frame;
@@ -47,15 +51,105 @@ static void watch(Pc* p) {
     }
 }
 
+// ---------- Smart Swap ----------
+// Something happened: show the screen that's about it for a while, and then go back
+
+#define SWAP_TIME 150 // 15 seconds
+#define SWAP_WAIT 80 // not while someone is pressing buttons
+
+static bool is_open(uint16_t hurt) { // bleeding with nothing on it
+    return hurt & HurtBleeding && !(hurt & HurtBandage);
+}
+
+static void swap_reset(Zomb* z) {
+    if(z->now) z->view = z->base, z->sheet = z->base_sheet;
+    z->due = z->now = z->seen = 0;
+    memset(z->worse, 0, sizeof(z->worse));
+}
+
+static void swap_hurt(Zomb* z, int part, uint16_t was, uint16_t is) {
+    if(is_open(is) && (!is_open(was) || !(z->seen & 1))) {
+        z->due |= 1 << SwapBleed;
+        z->swap_part = part;
+    } else if(z->seen & 1 && is & ~was & HurtWounds) {
+        z->due |= 1 << SwapHurt;
+        if(!(z->due >> SwapBleed & 1)) z->swap_part = part;
+    }
+}
+
+static void swap_mood(Zomb* z, int i, uint8_t was, uint8_t is) {
+    // From which step on. 0 is for moods that don't matter much or that have their own screen.
+    static const uint8_t from[Z_MOODS] = {0, 0, 0, 3, 2, 3, 3, 0, 2, 2, 0, 3, 0, 0, 2, 2, 0, 2, 2, 0, 0, 0, 0, 0};
+    if(z->seen & 2 && from[i] && is > was && is >= from[i]) z->due |= 1 << SwapMood;
+}
+
+void zomb_pick(Pc* p, uint8_t view) {
+    Zomb* z = &p->z;
+    z->view = z->base = view;
+    z->pan = false;
+    z->pan_x = z->pan_y = 0;
+    z->now = 0;
+    z->touch = p->frame ? p->frame : 1;
+}
+
+void zomb_swap(Pc* p) {
+    Zomb* z = &p->z;
+    if(!p->set[SetSwap] || !zomb_live(p) || z->state == ZDead) {
+        if(z->now) z->view = z->base, z->sheet = z->base_sheet;
+        z->due = z->now = 0;
+        if(!p->set[SetSwap]) z->swapping = false;
+        return;
+    }
+    if(!z->swapping) { // it starts on what you're doing
+        z->swapping = true;
+        z->view = z->base = ZvDoing;
+        z->base_sheet = z->sheet;
+    }
+    if(z->state != ZLive) return;
+    if(z->touch && p->frame - z->touch < SWAP_WAIT) return;
+    z->touch = 0;
+    bool open = false;
+    for(int i = 0; i < Z_PARTS; i++) open |= is_open(z->hurt[i]);
+    if(!open) z->due &= ~(1 << SwapBleed);
+    if(z->now && p->frame - z->swap_frame >= SWAP_TIME && !(z->now == SwapBleed + 1 && open)) {
+        z->now = 0;
+        z->view = z->base;
+        z->sheet = z->base_sheet;
+    }
+    int k = SwapBleed;
+    while(k >= 0 && !(z->due >> k & 1)) k--;
+    if(k < 0 || k + 1 < z->now) return; // nothing new, or it can wait
+    if(!z->now) z->base_sheet = z->sheet;
+    z->due &= ~(1 << k);
+    z->now = k + 1;
+    z->swap_frame = p->frame;
+    z->pan = false;
+    z->pan_x = z->pan_y = 0;
+    z->view = k >= SwapHurt ? ZvBody : k == SwapSky ? ZvWeather : ZvHome;
+    z->sheet = k == SwapMood ? 2 : 0;
+    if(k >= SwapHurt) z->part = z->swap_part;
+}
+
+Led zomb_led(const Pc* p) {
+    static const uint8_t color[] = {LedBlue, LedPurple, LedYellow, LedRed, LedRed, LedRed};
+    const Zomb* z = &p->z;
+    if(!z->now || !p->set[SetSwapLight] || z->state != ZLive || !p->live) return LedOff;
+    const uint32_t age = p->frame - z->swap_frame;
+    // Twice a second at first. After that only a short blink while you're still bleeding.
+    if(age < 50) return age % 5 < 3 ? color[z->now - 1] : LedOff;
+    return z->now == SwapBleed + 1 && age % 20 < 3 ? LedRed : LedOff;
+}
+
 void zomb_line(Pc* p, const char* s) {
     Zomb* z = &p->z;
-    int32_t v[16];
+    int32_t v[Z_TRIP];
     const char kind = *s++;
     if(*s++ != ',') return;
     if(kind == 'q') { // 0 closed, 1 no news from the mod, 2 playing, 3 paused, 4 dead
         if(numbers(&s, v, 1) != 1 || *s || v[0] < 0 || v[0] > ZDead) return;
         const uint8_t was = z->state;
         z->state = v[0];
+        if(z->state < ZLive || z->state == ZDead) swap_reset(z);
         if(!z->state) {
             memset(z, 0, sizeof(*z));
             p->drive.map.roads[0].id = p->drive.map.roads[1].id = 0;
@@ -64,6 +158,16 @@ void zomb_line(Pc* p, const char* s) {
             z->opened = true;
             if(p->set[SetZOpen]) pc_show_page(p, PAGE_ZOMB);
         }
+    } else if(kind == 'g') { // the recap, once the game is closed
+        if(numbers(&s, v, Z_TRIP) != Z_TRIP || *s || v[0] <= 0 || v[0] == p->zt.id) return;
+        memset(&p->zt, 0, sizeof(p->zt));
+        memcpy(&p->zt, v, sizeof(v));
+    } else if(kind == 'u') { // and the skills that went up
+        if(numbers(&s, v, 4) != 4 || v[0] != p->zt.id || v[1] < 0 || v[1] >= Z_UPS) return;
+        pc_copy(p->zt.up[v[1]].name, s, sizeof(p->zt.up[0].name));
+        p->zt.up[v[1]].from = v[2];
+        p->zt.up[v[1]].to = v[3];
+        if(v[1] >= p->zt.listed) p->zt.listed = v[1] + 1;
     } else if(!z->state) {
         return;
     } else if(kind == 's') {
@@ -78,14 +182,22 @@ void zomb_line(Pc* p, const char* s) {
         z->clock = v[2] % 1440;
         z->session = v[3];
     } else if(kind == 'm') {
-        for(int i = 0; i < Z_MOODS; i++) z->mood[i] = *s >= '0' && *s <= '4' ? *s++ - '0' : 0;
+        for(int i = 0; i < Z_MOODS; i++) {
+            const uint8_t was = z->mood[i];
+            z->mood[i] = *s >= '0' && *s <= '4' ? *s++ - '0' : 0;
+            swap_mood(z, i, was, z->mood[i]);
+        }
+        z->seen |= 2;
     } else if(kind == 'b') { // health, injuries and pain of each part, in 8 hex digits
         if(strlen(s) != Z_PARTS * 8) return;
         for(int i = 0; i < Z_PARTS; i++, s += 8) {
             z->health[i] = hex(s[0]) << 4 | hex(s[1]);
+            const uint16_t was = z->hurt[i];
             z->hurt[i] = hex(s[2]) << 12 | hex(s[3]) << 8 | hex(s[4]) << 4 | hex(s[5]);
             z->pain[i] = hex(s[6]) << 4 | hex(s[7]);
+            swap_hurt(z, i, was, z->hurt[i]);
         }
+        z->seen |= 1;
         z->body = true;
     } else if(kind == 'a') {
         if(numbers(&s, v, 5) != 5) return;
@@ -108,6 +220,9 @@ void zomb_line(Pc* p, const char* s) {
         z->placed = true;
     } else if(kind == 'w') {
         if(numbers(&s, v, 6) != 6 || v[0] < 0 || v[0] > 9) return;
+        const bool was = z->sky > 4 && z->sky != 7, rough = v[0] > 4 && v[0] != 7; // heavy rain or a storm
+        if(z->seen & 4 && rough && !was) z->due |= 1 << SwapSky;
+        z->seen |= 4;
         z->sky = v[0];
         z->air = v[1];
         z->wind = v[2];
@@ -160,6 +275,7 @@ static void next_part(Zomb* z) {
 bool zomb_key(Pc* p, ZKey k, bool hold) {
     Zomb* z = &p->z;
     if(z->state == ZOff) return false;
+    if(k <= ZOk) z->touch = p->frame ? p->frame : 1;
     if(z->view == ZvMap && z->pan) {
         const int step = zomb_zoom(z) * 16;
         if(k == ZUp) z->pan_y += step;
@@ -175,7 +291,7 @@ bool zomb_key(Pc* p, ZKey k, bool hold) {
         return true;
     }
     if(k == ZUp || k == ZDown) {
-        z->view = (z->view + (k == ZDown ? 1 : Z_VIEWS - 1)) % Z_VIEWS;
+        zomb_pick(p, (z->view + (k == ZDown ? 1 : Z_VIEWS - 1)) % Z_VIEWS);
         return true;
     }
     if(k != ZOk) return false;
@@ -238,6 +354,7 @@ static const char* advice(const Zomb* z) {
 
 static const char* alert_text(const Pc* p) {
     static const char* const words[] = {"LOW HEALTH", "HUNGRY", "THIRSTY", "EXHAUSTED"};
+    if(p->z.now > SwapHurt) return p->z.now > SwapBleed ? "BLEEDING" : "HURT";
     for(int i = 0; i < 4; i++)
         if(p->z.alert >> i & 1) return words[i];
     return NULL;
@@ -733,6 +850,60 @@ static void list(Canvas* c, const Pc* p) {
         }
         ui_fit(c, 15, y + 8, 110, z->item[k]);
         canvas_set_color(c, ColorBlack);
+    }
+}
+
+static const char* far(const Pc* p, char* t, size_t n, int32_t m) {
+    const int32_t tenths = p->set[SetSpeed] == 2 ? m / 100 : (int32_t)((int64_t)m * 10000 / 1609344);
+    snprintf(t, n, "%ld.%ld %s", (long)tenths / 10, (long)tenths % 10, p->set[SetSpeed] == 2 ? "km" : "mi");
+    return t;
+}
+
+// The recap after the game closes: the fight, the rest of your day, and what you got better at
+void zomb_trip_draw(Canvas* c, const Pc* p, uint8_t sheet) {
+    const ZombTrip* z = &p->zt;
+    char t[32];
+    canvas_set_font(c, FontSecondary);
+    if(sheet == 2) {
+        snprintf(t, sizeof(t), "Level ups: %ld", (long)z->levels);
+        canvas_draw_str(c, 1, 20, t);
+        canvas_draw_line(c, 0, 22, 127, 22);
+        for(int i = 0; i < z->listed; i++) {
+            canvas_draw_str(c, 1, 32 + i * 10, z->up[i].name);
+            snprintf(t, sizeof(t), "%d > %d", z->up[i].from, z->up[i].to);
+            INK(c, GREEN);
+            ui_right(c, 127, 32 + i * 10, t);
+            PLAIN(c);
+        }
+        return;
+    }
+    static const char* const names[2][6] = {{"Damage", "Wounds", "Low HP", "Bandages", "Panics", "Deaths"}, {"Pages", "Meals", "Crafted", "Slept", "Level ups", ""}};
+    const int32_t v[2][6] = {{z->damage, z->wounds, z->lowest, z->bandages, z->panics, z->deaths}, {z->pages, z->meals, z->crafted, z->slept, z->levels, 0}};
+    if(sheet == 0) {
+        canvas_draw_str(c, 1, 20, "Zombies killed");
+        canvas_set_font(c, FontPrimary);
+        snprintf(t, sizeof(t), "%ld%s", (long)z->kills, z->record ? " NEW!" : "");
+        INK(c, GREEN);
+        ui_right(c, 127, 20, t);
+        PLAIN(c);
+        canvas_set_font(c, FontSecondary);
+        snprintf(t, sizeof(t), "Alive for %ldd %ldh", (long)z->hours / 24, (long)z->hours % 24);
+        canvas_draw_str(c, 1, 30, t);
+    } else {
+        canvas_draw_str(c, 1, 20, "Walked");
+        ui_right(c, 127, 20, far(p, t, sizeof(t), z->walked));
+        canvas_draw_str(c, 1, 30, "Drove");
+        ui_right(c, 127, 30, far(p, t, sizeof(t), z->drove));
+    }
+    canvas_draw_line(c, 0, 32, 127, 32);
+    for(int i = 0; i < 6 && names[sheet][i][0]; i++) {
+        const int x = i % 2 * 66, y = 42 + i / 2 * 10;
+        canvas_draw_str(c, x + 1, y, names[sheet][i]);
+        if(sheet && i == 3)
+            snprintf(t, sizeof(t), "%ldh", (long)(v[1][i] + 30) / 60);
+        else
+            snprintf(t, sizeof(t), sheet || i % 2 || i > 3 ? "%ld" : v[0][i] > 999 ? "999+" : "%ld%%", (long)v[sheet][i]);
+        ui_right(c, x + 61, y, t);
     }
 }
 

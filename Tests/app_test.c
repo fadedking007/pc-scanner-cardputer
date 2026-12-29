@@ -95,7 +95,25 @@ static void zombs(void){static Pc a;char n[20];zstart(&a);Zomb*z=&a.z;CK(a.page=
  a.set[SetZOpen]=0;feed(&a,"N,0");feed(&a,"M,-1,");a.page=0;feed(&a,"z,q,1");feed(&a,"z,q,2");CK(a.page!=PAGE_ZOMB&&pc_page_shown(&a,PAGE_ZOMB));a.set[SetZOpen]=1;
  {static Pc q;pc_init(&q);q.set[SetBoot]=0;q.frame=50;rd(&q,45,60,60,70,1);q.page=PAGE_SETTINGS;shot(&q,"z27.pbm");q.folder=4;q.set_sel=2;shot(&q,"z28.pbm");q.set_sel=6;shot(&q,"z29.pbm");}
  srand(8);zstart(&a);static const char*const bad[]={"z","z,s","z,s,1,2","z,b,zz","z,k,50,60,1,1,x","z,k,-1,3,1,1,x","z,y,11,12,1,1,x","z,c,1,20,30,1,x","z,m,9999","z,q,9","z,a,99,99999,99999,99999,99999,","z,p,1,2","z,c,1,-1,5,1,x","z,k,39,40,99,999,A very long skill name that never ends"};for(int i=0;i<14;i++)feed(&a,bad[i]);
- for(int i=0;i<4000;i++){char b[200];for(int k=0;k<14;k++)if(rand()%2){sprintf(b,"z,%c,%d,%d,%d,%d,%d,%d,%d,%d,Some words",'a'+rand()%26,rand()%50-3,rand()%50-3,rand()%200-3,rand()%2000-9,rand()%99999-9,rand()%9,rand()%3,rand()%9);feed(&a,b);}if(a.z.state==ZOff||a.z.state==ZWaiting){feed(&a,"z,q,1");feed(&a,"z,q,2");}a.page=PAGE_ZOMB;zomb_key(&a,rand()%6,rand()%2);for(int k=0;k<15;k++)a.z.stat[k]=rand()%102-1;a.z.known=true;a.frame+=rand()%50;shot(&a,"zr.pbm");}
+ for(int i=0;i<4000;i++){char b[200];for(int k=0;k<14;k++)if(rand()%2){sprintf(b,"z,%c,%d,%d,%d,%d,%d,%d,%d,%d,Some words",'a'+rand()%26,rand()%50-3,rand()%50-3,rand()%200-3,rand()%2000-9,rand()%99999-9,rand()%9,rand()%3,rand()%9);feed(&a,b);}if(a.z.state==ZOff||a.z.state==ZWaiting){feed(&a,"z,q,1");feed(&a,"z,q,2");}a.page=PAGE_ZOMB;zomb_key(&a,rand()%6,rand()%2);a.frame+=rand()%200;zomb_swap(&a);zomb_led(&a);for(int k=0;k<15;k++)a.z.stat[k]=rand()%102-1;a.z.known=true;a.frame+=rand()%50;shot(&a,"zr.pbm");}
+ {static Pc a;zstart(&a);Zomb*z=&a.z;char b[200];a.frame=1000;feed(&a,"z,q,1");feed(&a,"z,q,2");
+ #define SK(n) for(int _i=0;_i<(n);_i++){a.frame++;zomb_swap(&a);}
+ #define BODY(part,hx) {strcpy(b,"z,b,");for(int i=0;i<17;i++)strcat(b,i==(part)?hx:"64000000");feed(&a,b);}
+ SK(1);CK(z->view==ZvDoing);feed(&a,"z,s,95,10,10,10,95,0,0,0,0,0,0,0,370,50,140");feed(&a,"z,m,000000000000000000000000");BODY(-1,"");feed(&a,"z,w,1,200,5,40,350,1230,x");SK(200);CK(z->view==ZvDoing&&!z->now&&!zomb_led(&a));
+ feed(&a,"z,s,95,10,45,10,95,0,0,0,0,0,0,0,370,50,140");SK(1);CK(z->view==ZvHome&&z->sheet==0&&zomb_led(&a)==LedYellow);SK(100);CK(z->view==ZvHome&&!zomb_led(&a));SK(60);CK(z->view==ZvDoing);
+ feed(&a,"z,s,95,10,46,10,95,0,0,0,0,0,0,0,370,50,140");SK(5);CK(z->view==ZvDoing);feed(&a,"z,s,95,10,58,10,95,0,0,0,0,0,0,0,370,50,140");SK(1);CK(z->view==ZvHome);
+ BODY(3,"5a000220");SK(1);CK(z->view==ZvBody&&z->part==3&&zomb_led(&a)==LedRed&&z->now==SwapHurt+1);BODY(11,"50000340");SK(1);CK(z->part==11&&z->now==SwapBleed+1);a.frame=1500;shot(&a,"zs0.pbm");SK(600);CK(z->view==ZvBody);{int on=0;for(int i=0;i<40;i++){SK(1);on+=zomb_led(&a)==LedRed;}CK(on==6);}
+ feed(&a,"z,s,95,10,58,10,20,0,0,0,0,0,0,0,370,50,140");SK(1);CK(z->view==ZvBody);BODY(11,"50010340");SK(2);CK(z->view==ZvHome);SK(160);CK(z->view==ZvDoing);
+ feed(&a,"z,m,000300000000000000000000");SK(1);CK(z->view==ZvHome&&z->sheet==2&&zomb_led(&a)==LedPurple);SK(155);CK(z->view==ZvDoing&&z->sheet==0);
+ feed(&a,"z,w,6,200,50,40,350,1230,x");SK(1);CK(z->view==ZvWeather&&zomb_led(&a)==LedBlue);zomb_key(&a,ZDown,0);CK(z->view==ZvMap&&!z->now);BODY(2,"50000220");SK(50);CK(z->view==ZvMap);SK(40);CK(z->view==ZvBody&&z->part==2);SK(160);CK(z->view==ZvMap);
+ a.set[SetSwapLight]=0;BODY(4,"50000220");SK(1);CK(z->view==ZvBody&&!zomb_led(&a));a.set[SetSwap]=0;SK(1);CK(z->view==ZvMap&&!z->now);BODY(5,"50000340");SK(5);CK(z->view==ZvMap);a.set[SetSwap]=a.set[SetSwapLight]=1;SK(1);CK(z->view==ZvDoing);
+ BODY(6,"50000340");SK(1);CK(z->view==ZvBody);feed(&a,"z,q,4");SK(1);CK(z->view==ZvDoing&&!zomb_led(&a));}
+ {static Pc a;zstart(&a);feed(&a,"z,q,0");feed(&a,"M,-1,");feed(&a,"R,900,72,81,74,33,41,120,Project Zomboid");CK(recap_sheets(&a)==1);feed(&a,"z,g,900,137,1,196,134,35,5,4,2,1,3860,8200,120,3,12,450,3");CK(recap_sheets(&a)==3);
+ feed(&a,"z,u,900,0,3,5,Aiming");feed(&a,"z,u,900,1,0,1,Short Blunt");feed(&a,"z,u,899,2,0,1,x");feed(&a,"z,u,900,9,0,1,x");CK(recap_sheets(&a)==4&&a.zt.listed==2&&a.zt.kills==137&&a.zt.levels==3&&a.page==PAGE_GAME);char n[20];
+ for(int i=0;i<4;i++){a.game.sheet=i;sprintf(n,"zg%d.pbm",i);shot(&a,n);}
+ feed(&a,"R,901,72,81,74,33,41,120,Project Zomboid");feed(&a,"z,g,901,12345,1,99999,9999,100,999,999,999,99,999999,999999,9999,999,999,59999,99");for(int i=0;i<4;i++){char b[60];sprintf(b,"z,u,901,%d,9,10,Medium length n",i);feed(&a,b);}
+ crowd=1;for(int m=0;m<2;m++){a.set[SetSpeed]=m*2;a.battery=m?100:NONE;for(int i=0;i<4;i++){a.game.sheet=i;sprintf(n,"zh%d.pbm",i);shot(&a,n);}}crowd=0;
+ feed(&a,"R,902,5,81,74,33,41,120,Roblox");CK(recap_sheets(&a)==1);}
 }
 static void crowded(void){static Pc a;char n[20],b[200];zstart(&a);Zomb*z=&a.z;a.battery=100;
  feed(&a,"z,s,100,100,100,100,100,100,100,100,100,100,100,100,411,1488,500");feed(&a,"z,l,99999,12345,1439,360000");feed(&a,"z,m,444444444444444444444444");
@@ -108,7 +126,7 @@ static void crowded(void){static Pc a;char n[20],b[200];zstart(&a);Zomb*z=&a.z;a
  z->zoom=2;z->view=ZvMap;shot(&a,"w40.pbm");z->zoom=3;shot(&a,"w41.pbm");z->pan=1;shot(&a,"w42.pbm");z->pan=0;z->view=ZvHome;z->sheet=0;feed(&a,"z,q,1");shot(&a,"w43.pbm");
  {a.page=PAGE_SETTINGS;for(int f=0;f<=FOLDERS;f++)for(int i=0;i<pc_rows(f);i++){a.folder=f;a.set_sel=i;shot(&a,"wr.pbm");}}crowd=0;}
 static void navs(void){static Pc a;pc_init(&a);a.set[SetBoot]=0;a.frame=50;rd(&a,45,60,60,70,1);feed(&a,"M,5,BeamNG.drive");feed(&a,"N,1");feed(&a,"I,0,0,0,7000,Ibishu Covet");a.page=PAGE_DRIVE;a.drive.view=0;dl(&a,1000,0,4,2200,4000,0);drive_tick(&a,1000);Nav*n=&a.drive.nav;char b[300],s[200];
- CK(sizeof(a.set)==42&&a.set[SetTurns]==1&&!a.set[SetRoute]&&!nav_state(&a));feed(&a,"n,2,1,2,500,5,100,1000,0,60,0");CK(nav_state(&a)&&a.drive.view==0);a.set[SetRoute]=1;
+ CK(sizeof(a.set)==44&&a.set[SetTurns]==1&&!a.set[SetRoute]&&!nav_state(&a));feed(&a,"n,2,1,2,500,5,100,1000,0,60,0");CK(nav_state(&a)&&a.drive.view==0);a.set[SetRoute]=1;
  feed(&a,"n,0,0,0,0,0,0,0,0,0,0");CK(a.drive.view==0);feed(&a,"n,3,1,2,500,5,100,1000,0,60,0");CK(a.drive.view==VIEW_MAP&&n->near==500&&!nav_soon(&a)&&!n->ping);
  a.drive.view=0;feed(&a,"n,3,1,2,480,5,100,980,2,60,0");feed(&a,"n,4,3,2,480,5,100,980,2,60,0");CK(a.drive.view==0);
  drive_tick(&a,1500);CK(nav_near(&a)==469);drive_tick(&a,9000);CK(!nav_state(&a));a.drive.state=DriveQuiet;CK(nav_state(&a)==NavNew);a.drive.state=DriveOn;
@@ -344,6 +362,10 @@ int main(int ac,char**av){theme_pick(getenv("THEME")?atoi(getenv("THEME")):0);if
    if(part==2){leak=(i>=14?1:0)+(i>=38?2:0)+(i>=60?4:0);smoke=i<76?0:i<100?(i-76)*3:75;if(i==14)feed(&a,"P,200,-160,0,500");if(i==76)a.drive.view=VIEW_CLUSTER;if(i>=126){smoke=leak=0;if(i==126)feed(&a,"w,0,2");}STEP(i<126?-1.2f:0,0);}else if(!part){pops=i>=12;fire=i<34?0:i<100?(i-34)*3/2:i<104?100:i<165?45:0;booms=i>=100;if(i==12)feed(&a,"P,0,-60,0,300");if(i==100){feed(&a,"P,200,-300,300,4200");feed(&a,"w,52000,1");}STEP(i<12?5:-9,i<12?100:0);if(i==60)a.drive.view=1;if(i>=165){fire=0;if(i==165)feed(&a,"w,0,2");}}
    else{wet=i<14?0:i<70?(i-14)*100/56:i<118?100:0;if(i==14)feed(&a,"P,30,-160,-120,350");STEP(i<14?0:-11,0);if(i==84)a.drive.view=VIEW_CLUSTER;if(i==118)feed(&a,"w,0,2");}
    sprintf(b,"f,%d,%d,%d,%d,%d,%d",fire,wet,booms,pops,smoke,leak);feed(&a,b);FG;}}
+  set="zswap";fr=0;zstart(&a);a.frame=2000;feed(&a,"z,q,1");feed(&a,"z,q,2");feed(&a,"z,s,95,20,25,20,95,0,0,0,0,0,0,0,370,50,140");feed(&a,"z,m,000000000000000000000000");{char w[200]="z,b,";for(int i=0;i<17;i++)strcat(w,"64000000");feed(&a,w);}
+  for(int i=0;i<330;i++){a.frame++;a.drive.clock+=100;if(i<330){sprintf(b,"z,a,2,%d,%d,%d,220,Carpentry Vol. 1",236+i,130-i/3,52+i/5);feed(&a,b);}
+   if(i==25){char w[200]="z,b,";for(int k=0;k<17;k++)strcat(w,k==4?"46000540":"64000000");feed(&a,w);}if(i==70){char w[200]="z,b,";for(int k=0;k<17;k++)strcat(w,k==4?"48010520":"64000000");feed(&a,w);}
+   if(i==200)feed(&a,"z,s,80,20,44,20,95,0,0,0,0,0,0,0,370,50,140");zomb_swap(&a);if((i<90||(i>=170&&i<235)||i>=315)&&i%2==0){if(zomb_led(&a))a.z.touch=0;FG;FILE*lf=fopen("/tmp/zled.txt",fr==1?"w":"a");if(lf)fprintf(lf,"%d\n",zomb_led(&a)),fclose(lf);}}
   set="zomb";fr=0;zstart(&a);a.z.stat[ZsThirst]=40;a.z.alert=0;for(int i=0;i<275;i++){a.frame++;a.drive.clock+=100;
    if(i==22)a.z.sheet=1;if(i==38)a.z.sheet=2;if(i==54)a.z.view=ZvBody;if(i==72||i==90)zomb_key(&a,ZOk,0);if(i==108)a.z.view=ZvDoing;if(i>=108&&i<138){sprintf(b,"z,a,2,%d,%d,%d,220,Carpentry Vol. 1",236+(i-108)*4,130-(i-108)/3,52+(i-108)*7/8);feed(&a,b);}
    if(i>=230){a.z.view=ZvWeather;if(i==230)feed(&a,"z,w,1,243,12,55,350,1230,x");if(i==252)feed(&a,"z,w,6,190,45,90,350,1230,x");}

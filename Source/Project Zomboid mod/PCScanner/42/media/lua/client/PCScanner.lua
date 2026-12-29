@@ -119,18 +119,31 @@ local function timeLeft(action, done, now)
   return pace.left
 end
 
+-- Exercise ends at a time on the game's calendar. That only moves in whole minutes, a few seconds apart, and its seconds
+-- mean nothing. The time of day is smooth, so that says how far into the minute it is.
+local function exercise(from, to)
+  local t = getGameTime()
+  local minute = (t:getTimeOfDay() * 60) % 1
+  local clock = (math.floor(t:getCalender():getTimeInMillis() / 60000) + minute) * 60000
+  from, to = math.floor(from / 60000) * 60000, math.floor(to / 60000) * 60000
+  if to <= from then return -1, -1 end
+  local speed = t:getTrueMultiplier() -- more than 1 when you fast-forward
+  if not speed or speed < 1 then speed = 1 end
+  local left = math.max(0, to - clock) / 1000 * t:getMinutesPerDay() / 1440 / speed
+  return math.max(0, math.min(1, (clock - from) / (to - from))), math.floor(left + 0.5)
+end
+
 local function doLine(player, now)
   if player:isAsleep() then return "DO|" .. SLEEP .. "|-1|-1|0|0|" end
   local queue = ISTimedActionQueue and ISTimedActionQueue.queues and ISTimedActionQueue.queues[player]
   local a = queue and queue.queue and queue.queue[1]
   if a and a.action then
     local kind, name = kinds[a.Type] or 1, nil
-    local done, page, pages = -1, 0, 0
+    local done, page, pages, left = -1, 0, 0, nil
     if a.maxTime and a.maxTime > 0 then done = math.max(0, math.min(1, a.action:getJobDelta())) end
     if kind == TRAIN then
       name = a.exeData and a.exeData.name or a.exercise
-      local clock = getGameTime():getCalender():getTimeInMillis()
-      if a.startMS and a.endMS and a.endMS > a.startMS then done = math.max(0, math.min(1, (clock - a.startMS) / (a.endMS - a.startMS))) end
+      if a.startMS and a.endMS then done, left = exercise(a.startMS, a.endMS) end
     elseif a.item and type(a.item) ~= "string" and a.item.getName then
       name = a.item:getName()
       if a.Type == "ISReadABook" and a.item:getNumberOfPages() > 0 then
@@ -141,7 +154,7 @@ local function doLine(player, now)
     if kind == CRAFT and a.craftRecipe and a.craftRecipe.getTranslationName then name = a.craftRecipe:getTranslationName() end
     -- "ISFixGenerator" says enough by itself
     if not name then name = a.jobType or tostring(a.Type or ""):gsub("^IS", ""):gsub("Action$", ""):gsub("(%l)(%u)", "%1 %2") end
-    return string.format("DO|%d|%d|%d|%d|%d|%s", kind, done < 0 and -1 or math.floor(done * 1000), done > 0 and timeLeft(a, done, now) or -1, page, pages, clean(name, 40))
+    return string.format("DO|%d|%d|%d|%d|%d|%s", kind, done < 0 and -1 or math.floor(done * 1000), left or (done > 0 and timeLeft(a, done, now) or -1), page, pages, clean(name, 40))
   end
   pace = {}
   local ride = player:getVehicle()

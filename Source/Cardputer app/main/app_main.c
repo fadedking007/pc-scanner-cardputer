@@ -26,7 +26,7 @@
 #define FRAME_MS 100
 #define LOST_MS 6000
 #define LINE_MAX 240
-#define BUILD 20 // goes up when only this version changes, so that its installer knows
+#define BUILD 21 // goes up when only this version changes, so that its installer knows
 
 // The same words as on the Flipper, for the shared key handling
 typedef enum { InputKeyUp, InputKeyDown, InputKeyRight, InputKeyLeft, InputKeyOk, InputKeyBack } InputKey;
@@ -363,7 +363,7 @@ static bool extra_key(int k) {
         static const uint8_t order[DRIVE_VIEWS] = {0, VIEW_MAP, 1, VIEW_BRAKES, 5, 4, 2, VIEW_CODES};
         static const uint8_t pages[] = {0, 1, 2, PAGE_GRAPH, PAGE_CODES, 7, PAGE_SETTINGS, PAGE_SETTINGS};
         if(p->page == PAGE_ZOMB) {
-            if(k - '1' < Z_VIEWS) p->z.view = k - '1', p->z.pan = false;
+            if(k - '1' < Z_VIEWS) zomb_pick(p, k - '1');
         } else if(p->page == PAGE_DRIVE) {
             p->drive.view = order[k - '1'];
             p->drive.code_sel = 0;
@@ -711,8 +711,10 @@ void app_main(void) {
         p->game.ping = p->low_ping = false;
         bool red = (warning && p->set[SetRed]) || flash;
         static int led_was = -1;
-        int led = red ? 1 : ble_code() ? 2 : 0;
-        if(led != led_was) led_set(led == 1 ? 90 : 0, 0, led == 2 ? 60 : 0);
+        static const uint8_t leds[][3] = {{0, 0, 0}, {90, 0, 0}, {80, 50, 0}, {60, 0, 70}, {0, 0, 80}}; // in the order of Led
+        zomb_swap(p);
+        int led = red ? LedRed : ble_code() ? LedBlue : zomb_led(p);
+        if(led != led_was) led_set(leds[led][0], leds[led][1], leds[led][2]);
         led_was = led;
 
         // ---- backlight: the setting picks how, [ and ] pick how much

@@ -67,7 +67,15 @@ act={Type="ISReadABook",item=book,maxTime=1000,action={getJobDelta=function() re
 r('for i=1,40 do prog=prog+0.001 run(100) end'); d=look(); f=d['DO'].split('|')
 check('reading, with the pages and the time left',f[1]=='2' and f[4]=='52' and f[5]=='220' and 70<=int(f[3])<=82 and f[6].startswith('Carpentry Vol. 1 new'),d['DO'])
 d=look('ISTimedActionQueue.queues[P]={queue={{Type="ISFixGenerator",maxTime=100,action={getJobDelta=function() return 0.5 end}}}}'); check('something else by its own name',d['DO'].split('|')[1]=='1' and d['DO'].endswith('|Fix Generator'),d['DO'])
-d=look('cal=5000 ISTimedActionQueue.queues[P]={queue={{Type="ISFitnessAction",exercise="squats",startMS=0,endMS=20000,maxTime=-1,action={getJobDelta=function() return 0 end}}}}'); check('exercise',d['DO'].startswith('DO|6|250|') and d['DO'].endswith('squats'),d['DO'])
+r("""tod,mpd,mult=14.0,60,1
+time.getCalender=function() return {getTimeInMillis=function() return math.floor(tod*60)*60000+37123 end} end time.getTimeOfDay=function() return tod end time.getMinutesPerDay=function() return mpd end time.getTrueMultiplier=function() return mult end
+fit={Type="ISFitnessAction",exercise="squats",startMS=840*60000+37123,endMS=860*60000+37123,maxTime=-1,action={getJobDelta=function() return 0 end}} ISTimedActionQueue.queues[P]={queue={fit}}""")
+lefts=[]
+for i in range(100): # 20 game minutes are 50 real seconds, half a second at a time
+    d=look('tod=14+%d*0.5*24/3600'%i,500); lefts.append(int(d['DO'].split('|')[3]))
+check('exercise counts down evenly',lefts[0]==50 and lefts[-1]<=1 and all(0<=a-b<=1 for a,b in zip(lefts,lefts[1:])),lefts)
+d=look('tod=14+10/60'); check('exercise',d['DO'].startswith('DO|6|500|25|') and d['DO'].endswith('squats'),d['DO'])
+d=look('mult=5'); check('exercise, fast forward',d['DO'].startswith('DO|6|500|5|'),d['DO'])
 d=look('ISTimedActionQueue.queues={} asleep=true'); check('sleeping',d['DO'].startswith('DO|7|'),d['DO'])
 d=look('asleep=false ride={getX=function() return 11000 end,getY=function() return 9000 end,isDriver=function() return true end}'); check('driving',d['DO'].endswith('Driving') and d['CAR']=='CAR|11000|9000',d['CAR'])
 d=look('sky.rain=true',4000); check('heavy rain now',d['SKY'].startswith('SKY|5|'),d['SKY'])

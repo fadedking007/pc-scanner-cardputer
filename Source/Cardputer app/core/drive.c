@@ -391,6 +391,7 @@ void trip_line(Pc* p, char kind, const char* s) {
 
 // The drive, then two cars at a time, then the PC. Other games only have the PC part.
 uint8_t recap_sheets(const Pc* p) {
+    if(p->zt.id && p->zt.id == p->game.id) return p->zt.listed ? 4 : 3;
     if(!p->trip.id || p->trip.id != p->game.id) return 1;
     return 2 + (p->trip.listed + 1) / 2;
 }

@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include "color.h"
 
-#define APP_VERSION "8.0"
+#define APP_VERSION "8.2"
 // How long the start-up screen stays, in tenths of a second, about. A bit longer with the line about temperatures.
 #define BOOT_FRAMES(p) ((p)->temps[0] ? 44 : 38)
 #define PAGES 11
@@ -122,6 +122,8 @@ typedef enum {
     SetZThirst,
     SetZTired,
     SetZRemind, // small tips, like a bandage that has to be changed
+    SetSwap, // Smart Swap: goes to the screen that matters most right now, see zomb_swap
+    SetSwapLight, // and flashes the light
     SetCount,
     SetTest = SetCount, // a button at the end of the list, not a setting
     SetShow, // also a button: the screen saver right now
@@ -440,6 +442,21 @@ typedef struct {
 
 typedef enum { ZOff, ZWaiting, ZLive, ZPaused, ZDead } ZState;
 typedef enum { ZvHome, ZvBody, ZvDoing, ZvWeather, ZvMap, ZvSkills, ZvList, Z_VIEWS } ZView;
+// What happened in the game, for the recap. In the order of the "z,g" line.
+#define Z_UPS 4
+typedef struct {
+    int32_t id, kills, record, hours, damage, lowest, wounds, bandages, panics, deaths, walked, drove, pages, meals, crafted, slept, levels;
+    uint8_t listed;
+    struct {
+        char name[16];
+        uint8_t from, to;
+    } up[Z_UPS];
+} ZombTrip;
+#define Z_TRIP 17
+
+// Smart Swap, the most important one last
+typedef enum { SwapSky, SwapMood, SwapNeed, SwapHealth, SwapHurt, SwapBleed } SwapKind;
+typedef enum { LedOff, LedRed, LedYellow, LedPurple, LedBlue } Led;
 typedef enum { ZUp, ZDown, ZLeft, ZRight, ZOk, ZBack } ZKey;
 // In the order of the mod's STAT line. 0 to 100, or -1 if the game didn't say.
 typedef enum { ZsHealth, ZsHunger, ZsThirst, ZsFatigue, ZsEndurance, ZsPain, ZsStress, ZsPanic, ZsBored, ZsSad, ZsSick, ZsWet, ZsTemp, ZsLoad, ZsMost, ZsCount } ZStat;
@@ -482,6 +499,13 @@ typedef struct {
         int8_t kind, low, high, from;
     } day[5];
     uint32_t alert_frame;
+    // Smart Swap
+    bool swapping;
+    uint8_t due, now; // what happened, one bit for each SwapKind, and the one on the screen plus 1
+    uint8_t swap_part, base, base_sheet; // where it goes back to
+    uint8_t seen; // 1 the body, 2 the moods, 4 the sky: the first news isn't a change
+    uint8_t worse[4]; // how far past its limit each one was
+    uint32_t swap_frame, touch; // when it began, and when a button was used
 } Zomb;
 
 typedef struct {
@@ -500,6 +524,7 @@ typedef struct {
     Zomb z;
     Game game;
     Trip trip;
+    ZombTrip zt;
     Update update;
     int8_t battery; // % left in the Flipper, or NONE while it's plugged in
     uint8_t low_step; // 1 once warned at 10%, 2 at 5%
@@ -732,6 +757,9 @@ extern const uint8_t pc_order[PAGES];
 const char* pc_wants(const Pc* p);
 void zomb_line(Pc* p, const char* s);
 bool zomb_live(const Pc* p);
+void zomb_swap(Pc* p); // call it often
+void zomb_pick(Pc* p, uint8_t view); // someone picked this screen
+Led zomb_led(const Pc* p); // which color the light should be right now
 bool zomb_key(Pc* p, ZKey k, bool hold); // returns true if it did something
 int zomb_zoom(const Zomb* z);
 void zomb_draw(Canvas* c, const Pc* p);
@@ -750,6 +778,7 @@ int battery_draw(Canvas* c, const Pc* p, int x, int y);
 bool pc_page_shown(const Pc* p, uint8_t page);
 uint8_t recap_sheets(const Pc* p);
 void trip_draw(Canvas* c, const Pc* p, uint8_t sheet);
+void zomb_trip_draw(Canvas* c, const Pc* p, uint8_t sheet);
 void extra_line(Pc* p, const char* s);
 void trip_line(Pc* p, char kind, const char* s);
 void pc_copy(char* to, const char* from, size_t size);

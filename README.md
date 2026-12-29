@@ -55,6 +55,11 @@ Play **Project Zomboid** and your Cardputer turns into a survivor's gadget. It o
 | ![A map that follows the player, with a car and a note on it](Pictures/zomboid-map.webp) | ![The weather now and for the next four days](Pictures/zomboid-weather.webp) |
 | Your notes and your car, and only places you've already found | The weather now, the next four days, and when the storm hits |
 
+| Smart Swap | GG! |
+|---|---|
+| ![You get hurt while reading, the light flashes red and it shows the wound, then it goes back](Pictures/zomboid-swap.webp) | ![Zombies killed, damage, bandages, distance and level ups](Pictures/zomboid-recap.webp) |
+| Get hurt and it jumps to the wound and flashes its light, then goes back to what you were doing | Kills, damage, bandages, miles, pages and level ups when you quit |
+
 [All of it, and how to turn it on](#project-zomboid)
 
 ## Watch your PC
@@ -207,6 +212,29 @@ Press up and down to switch screens, or `1` to `7` to jump to one:
 - **Skills:** levels, and how far you are to the next one.
 - **Checklist:** hold Enter to tick something off. To write your own, right-click the orange gauge near the clock and pick **Zomboid checklist...**.
 
+### Smart Swap
+
+It starts on **Doing**, and jumps to what matters most when something happens. The light on your Cardputer flashes too:
+
+| What happened | It shows | Light |
+|---|---|---|
+| You're bleeding, until you bandage it | Body, on that wound | Red |
+| A new wound | Body, on that wound | Red |
+| Low health | Survivor | Red |
+| Hungry, thirsty, tired or low on stamina | Survivor | Yellow |
+| Panic, pain, sickness, stress, cold and other bad moods | Your moods | Purple |
+| Heavy rain or a storm starts | Weather | Blue |
+
+After 15 seconds it goes back. If a few things happen at once, the worst one goes first. Pick another screen yourself, and it goes back to that one from then on. It never jumps right while you're pressing buttons, or while you're on one of the PC screens.
+
+Turn it off with **Smart Swap** in the settings, under **Zomboid**. **Flash light** is only for the light.
+
+### After you play
+
+When you close the game, the **GG!** screen has your kills (with your record), damage taken, lowest health, wounds, bandages, panics, deaths, how far you walked and drove, pages, meals, things crafted, sleep, and the skills that went up. Press down for the next page. It counts from when your Cardputer is connected. Every game is also saved in `%LOCALAPPDATA%\PC Scanner\Zomboid_games.txt`.
+
+### Good to know about Zomboid
+
 Warnings for low health, hunger, thirst and tiredness are in the settings, under **Zomboid**. You pick the limits, and whether you get a sound.
 
 **Which version?** It's made for **Build 42.13 or newer**, and won't show up in Build 41.
@@ -289,7 +317,7 @@ Nearly everything can be changed or turned off on the Cardputer itself:
 - **BeamNG:** mph or km/h, speed limit, turn alerts, shift light, shakes, cracked screen, fire, water, smoke and leaks, lean and bumps, coordinates, brake limits
 - **Warnings:** which ones, at what limit, and how they show up
 
-> **Sensitive to flashing lights?** The shift light flashes 2 to 5 times a second. The speed limit sign flashes up to 5 times a second when you're speeding. An explosion flashes once. Turn off **Shift light**, **Speed limit** and **Fire on screen** in the settings, under **BeamNG**, and **Crash shake**, **Tach shake** and **Lean and bumps** if moving pictures bother you.
+> **Sensitive to flashing lights?** The shift light flashes 2 to 5 times a second. The speed limit sign flashes up to 5 times a second when you're speeding. An explosion flashes once. In Zomboid, the light flashes twice a second when something happens, unless you turn off **Flash light** under **Zomboid**. Turn off **Shift light**, **Speed limit** and **Fire on screen** in the settings, under **BeamNG**, and **Crash shake**, **Tach shake** and **Lean and bumps** if moving pictures bother you.
 
 ## Updates
 
@@ -303,6 +331,8 @@ To look for one right away, right-click the orange gauge near the clock and pick
 
 | Version | |
 |---|---|
+| **8.2** | The time left while exercising in Zomboid is right now |
+| **8.1** | Smart Swap for Zomboid: jumps to what matters and flashes the light. Zombies killed and more on the GG screen |
 | **8.0** | Project Zomboid: health, injuries, books, map, skills, checklist and a weather forecast |
 | **7.8** | Looks for updates every time you plug it in |
 | **7.7** | Fire, explosions, water, smoke and leaks on the screen, when they happen to your car |

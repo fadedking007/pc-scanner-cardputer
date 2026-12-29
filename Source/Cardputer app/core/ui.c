@@ -548,7 +548,12 @@ static void page_game(Canvas* c, const Pc* p) {
             // "1/3" in the title, and arrows to show there's more
             canvas_set_color(c, ColorWhite);
             snprintf(t, sizeof(t), "%d/%d", sheet + 1, sheets);
+#ifdef PC_COLOR
+            canvas_set_color(c, ColorBlack);
+            INK(c, BARTEXT);
+#endif
             canvas_draw_str(c, 26, 9, t);
+            PLAIN(c);
 #ifdef PC_COLOR
             for(int i = 0; i < 6; i++) {
                 float up = i / 1.875f;
@@ -564,7 +569,7 @@ static void page_game(Canvas* c, const Pc* p) {
             canvas_set_color(c, ColorBlack);
         }
         if(sheet + 1 < sheets) { // the last one is about the PC
-            trip_draw(c, p, sheet);
+            (p->zt.id == g->id ? zomb_trip_draw : trip_draw)(c, p, sheet);
             return;
         }
     }
@@ -811,7 +816,7 @@ static void page_settings(Canvas* c, const Pc* p) {
         "Dark screen",
 #endif
          "Temps in", "Auto-flip", "Warnings", "- Buzz", "- Flash", "- Message",
-        "- Red light", "- CPU temp", "- GPU temp", "- CPU use", "- GPU use", "Boot screen", "Game mode", "Speed in", "Shift light", "Codes return", "Low battery", "Tach shake", "Crash shake", "Coordinates", "Speed limit", "Screen saver", "Starts after", "Turn alerts", "Route opens map", "Brakes hot at", "Brakes critical", "Brake alerts", "Lean and bumps", "Cracked screen", "Fire on screen", "Water on screen", "Smoke and leaks", "Opens by itself", "Alerts", "- Health below", "- Hunger from", "- Thirst from", "- Tired from", "Tips", "Test warning", "Show it now"};
+        "- Red light", "- CPU temp", "- GPU temp", "- CPU use", "- GPU use", "Boot screen", "Game mode", "Speed in", "Shift light", "Codes return", "Low battery", "Tach shake", "Crash shake", "Coordinates", "Speed limit", "Screen saver", "Starts after", "Turn alerts", "Route opens map", "Brakes hot at", "Brakes critical", "Brake alerts", "Lean and bumps", "Cracked screen", "Fire on screen", "Water on screen", "Smoke and leaks", "Opens by itself", "Alerts", "- Health below", "- Hunger from", "- Thirst from", "- Tired from", "Tips", "Smart Swap", "- Flash light", "Test warning", "Show it now"};
     static const char* const folders[FOLDERS] = {"Screen", "PC and games", "BeamNG", "Zomboid", "PC warnings"};
     static const char* const titles[FOLDERS + 1] = {"SETTINGS", "SCREEN", "PC", "BEAMNG", "ZOMBOID", "WARNINGS"};
     char t[40];
