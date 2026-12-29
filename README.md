@@ -2,22 +2,47 @@
 
 ![PC Scanner: navigation, car dashboard and PC monitor running side by side](Pictures/banner.webp)
 
-Like a car's OBD2 reader, but for your PC. Your Cardputer shows live temperatures and usage in color, notices when you start a game, and turns into a working dashboard for BeamNG.drive, with a gauge cluster, sounds, a map with hills and water, brake temperatures and turn-by-turn navigation. It works over USB or Bluetooth.
+### Turn your Cardputer into a working car dashboard and a live monitor for your PC.
 
-> **Made for the M5Stack Cardputer Adv.** The older Cardputer has a different keyboard, so the keys don't work on it.
+**[⬇ Download PC-Scanner-Cardputer.zip](https://github.com/fadedking007/pc-scanner-cardputer/raw/main/PC-Scanner-Cardputer.zip)** · [Install it in 3 steps](#install) · [Everything it does](#beamng-dashboard) · [The keys](#the-keys) · [What's new](#whats-new)
 
-| | |
+Made for the **M5Stack Cardputer Adv**. Got a Flipper Zero? There's a [version for that](https://github.com/fadedking007/pc-scanner) too.
+
+## Drive with it
+
+Get in a car in **BeamNG.drive** and it wakes up by itself. It shakes when you launch, leans in the corners, and gets slammed around when you crash.
+
+| Launch it, crash it | Real navigation |
 |---|---|
-| **Your PC** | Live temperatures and usage, graphs, trouble codes with fixes, warnings |
-| **Any game** | Opens by itself while you play, and a recap when you quit |
-| **Real temperatures** | Finds the CPU's real sensor, and says where the number comes from |
-| **BeamNG** | Two tachometers, a gauge cluster with boost, shift light, speed limits, map, navigation, brakes, g-forces, race timer, car codes |
-| **Only on this one** | 6 color themes, 10 map styles, 8 sound packs, blinker sounds, hills and water on the map |
-| **Extras** | Screen savers, a battery page, and one-click updates |
+| ![A drive in BeamNG: launching, crashing and following the map](Pictures/demo.webp) | ![Driving a route with two stops](Pictures/navigation.webp) |
+| Speed, revs, gears and a shift light, straight from the car | It copies the route from the game's own map and guides you there |
 
-**[Download PC-Scanner-Cardputer.zip](https://github.com/fadedking007/pc-scanner-cardputer/raw/main/PC-Scanner-Cardputer.zip)** · [How to install](#install) · [The keys](#the-keys) · [What it does](#what-it-does) · [Real temperatures](#real-temperatures) · [Report a problem](https://github.com/fadedking007/pc-scanner-cardputer/issues)
+| Gauge cluster | Brakes that cook |
+|---|---|
+| ![Accelerating through the gears, then letting off the gas](Pictures/gauge-cluster.webp) | ![Brakes heating up until they're critical](Pictures/brakes.webp) |
+| Boost, oil, water, fuel and horsepower, all moving live | Every corner's temperature, from normal to hot to critical |
 
-Have a Flipper Zero? There's a [version for that](https://github.com/fadedking007/pc-scanner) too.
+| Feel the g-forces | Eight screens |
+|---|---|
+| ![G-force meter, with a crash](Pictures/g-force.webp) | ![The eight dashboard screens, in order](Pictures/dashboard-screens.png) |
+| With a graph, and your hardest crash | Flip through them while you drive |
+
+## Watch your PC
+
+No game? It's a live monitor for your PC, with trouble codes like a car's OBD2 reader. Start any game and it switches to game mode by itself.
+
+| Your PC, live | Game mode |
+|---|---|
+| ![Starting up, then the gauges, temperatures, system page and graphs](Pictures/your-pc.webp) | ![A game running, and the recap after it](Pictures/game.webp) |
+| Temperatures, usage, graphs, and codes with fixes | Temperatures while you play, and a recap when you quit |
+
+## Make it yours
+
+![The six color themes](Pictures/colors.png)
+
+**6 color themes**, **8 sound packs**, and **10 map styles** with hills and water:
+
+![The ten map styles](Pictures/map-styles.png)
 
 ## Install
 
@@ -42,10 +67,6 @@ Windows may warn you about the file, because it isn't signed. If you're happy to
 
 </details>
 
-## How it works
-
-![BeamNG sends readings to your PC, your PC sends everything to the Cardputer, and your key presses go back](Pictures/how-it-works.svg)
-
 ## The keys
 
 | Key | |
@@ -63,11 +84,71 @@ Windows may warn you about the file, because it isn't signed. If you're happy to
 | `[` `]` | Brightness |
 | `H` | Shows the keys on the screen |
 
-## What it does
+## How it works
+
+![BeamNG sends readings to your PC, your PC sends everything to the Cardputer, and your key presses go back](Pictures/how-it-works.svg)
+
+## BeamNG dashboard
+
+It shows up by itself while BeamNG is open. Press up and down to switch screens, or `1` to `8` to jump to one.
+
+- **Two tachometers** with speed, gear and warning lights. They shake when you accelerate hard, and get slammed around when you crash.
+- **Lean and bumps.** The whole dash moves with the g-forces: to the outside in corners, up on the brakes, and it bounces when you land. Low, med, high or off, in the settings under **BeamNG**.
+- **Shift light** set to each car's real redline. It flashes faster as you get closer to the limiter.
+- **Speed limit** of the road you're on. The sign flashes when you're speeding.
+- **G-force meter** with a graph and your hardest crash.
+- **Car codes** for what's broken. Clear them one at a time or all at once. They come back after 2 minutes unless you fix the car.
+- **Timers** for 0-60 and the quarter mile.
+
+![Clearing car codes one at a time, then all at once](Pictures/car-codes.webp)
+
+### Gauge cluster
+
+- **The big dial** has the revs, with speed, gear and horsepower in the middle.
+- **Around it** are water temperature, oil temperature, boost and fuel, with engine load, exhaust temperature and torque in the corners.
+- **Boost** is exactly what the game says, and goes below zero when you let off the gas. It's N/A if the car has no turbo or supercharger.
+- **The small dial** at the bottom left is oil pressure. BeamNG doesn't have that, so it's worked out from the revs, how hot the oil is, and oil leaks. The oil gauge blinks if it gets too low.
+
+### The map
+
+It turns with the car and zooms out as you go faster. Press `V` to go through the ten styles. The hills, water and ground come from the map you're driving on.
+
+### Navigation
+
+Set a destination on BeamNG's own map (press M in the game), like you always do. Your Cardputer copies that route and guides you there. There's nothing to set up.
+
+- **The route** is a thick line on the mini map, with a flag at the end. The map zooms in for each turn.
+- **The next turn** is at the top, with a sign, the distance, and a second sign if another turn comes right after it.
+- **Your progress** is in the corner: a bar, the distance and the time left.
+- **Wrong turn?** It says when you're off the route or going the wrong way. BeamNG finds a new route, and the Cardputer follows it.
+- **Stops** on the way are shown too, if the route has them. BeamNG's map only sets one destination, so those come from missions or other mods.
+- **On the other dashboard screens**, a small sign shows up when a turn is close. It can make a sound too.
+
+In the settings, under **BeamNG**, **Turn alerts** is for the small sign and the sound, and **Route opens map** (off at first) switches to the map by itself when you set a new destination.
+
+### Brake temperatures
+
+One box for each corner of the car, in °C: front left (FL), front right (FR), rear left (RL) and rear right (RR).
+
+- **NORMAL**, **HOT** gets an orange edge and a warning sign, and **CRITICAL** turns the whole box red. You pick where hot (200 to 450 °C, 300 at first) and critical (500 to 1000 °C, 600 at first) start, in the settings under **BeamNG**.
+- **On the other dashboard screens**, a small warning shows up when a brake is critical. **Brake alerts** turns that off, or adds a sound.
+- **They're the game's own numbers**, the surface of the disc or drum. That's what decides when brakes fade, and it jumps up quickly when you brake hard.
+- **A few vehicles don't track brake heat.** Then it's worked out with the same formula the game uses, from the braking force, wheel speed and airflow, with a typical brake for that wheel size. Those numbers have a **~** in front, and the title says *estimated*.
+- Trucks with more wheels show the hottest one of each corner. Boats and other things without brakes just say so.
+
+### Speed limits and the shift light
+
+![Passing the speed limit, then the redline](Pictures/speed-limit.webp)
+
+The sign shows the limit of the road you're on. It starts flashing 5 mph over, faster the more you speed, and stays dark from 20 mph over. The shift light flashes from close to the redline, faster towards the limiter.
+
+### After you play
+
+You get your top speed, distance, cars used, resets, crashes and longest jump. Every drive is also saved in `%LOCALAPPDATA%\PC Scanner\BeamNG_drives.txt`.
+
+## The PC side
 
 ### Your PC
-
-![Starting up, then the gauges, temperatures, system page and graphs](Pictures/your-pc.webp)
 
 - CPU and GPU temperature and use, memory, disk, network, and graphs. The colors go from green to red as things get hot or busy.
 - **Trouble codes** such as *P0217 CPU overheating*, with a fix you can start from the Cardputer. Hold Enter to clear a code. If the problem is still there, it comes back later, and serious ones come back within an hour.
@@ -98,93 +179,19 @@ Windows doesn't let normal programs read the CPU's own sensor. On many desktops,
 
 It also reads the sensors of some HP and Dell office PCs. The **Temp** line on the start-up screen shows which one it's using.
 
+### Game mode
+
+It opens by itself once you're really playing, and gives you a recap when you quit. A game that's just open in the background doesn't count, and neither does the Roblox home screen. While you play, warnings never cover the screen: you only get a few letters in the title bar or a small blinking "!".
+
+## Colors, sounds and the rest
+
 ### Colors
 
-![The six color themes](Pictures/colors.png)
-
-Press `C` to pick one.
+Press `C` to pick one of the six. They're in the picture at the top.
 
 ### Sounds
 
 Press `S` for the sound packs: Classic, Munich, Wolfsburg, Stuttgart, Tokyo, Detroit, Arcade and Space. They're all made from scratch, so none of them are copies of a real car's sounds. In there, `E` plays them, `T` turns the blinker sound on or off, and `X` the extra sounds. `M` mutes everything.
-
-### Game mode
-
-![A game running, and the recap after it](Pictures/game.webp)
-
-It opens by itself once you're really playing, and gives you a recap when you quit. A game that's just open in the background doesn't count, and neither does the Roblox home screen. While you play, warnings never cover the screen: you only get a few letters in the title bar or a small blinking "!".
-
-### BeamNG dashboard
-
-![A drive in BeamNG: launching, crashing and following the map](Pictures/demo.webp)
-
-It shows up by itself while BeamNG is open. Press up and down to switch screens, or `1` to `8` to jump to one.
-
-![The eight dashboard screens, in order](Pictures/dashboard-screens.png)
-
-- **Two tachometers** with speed, gear and warning lights. They shake when you accelerate hard, and get slammed around when you crash.
-- **Lean and bumps.** The whole dash moves with the g-forces: to the outside in corners, up on the brakes, and it bounces when you land. Low, med, high or off, in the settings under **BeamNG**.
-- **Shift light** set to each car's real redline. It flashes faster as you get closer to the limiter.
-- **Speed limit** of the road you're on. The sign flashes when you're speeding.
-- **G-force meter** with a graph and your hardest crash.
-- **Car codes** for what's broken. Clear them one at a time or all at once. They come back after 2 minutes unless you fix the car.
-- **Timers** for 0-60 and the quarter mile.
-
-| G-forces and a crash | Clearing car codes |
-|---|---|
-| ![G-force meter](Pictures/g-force.webp) | ![Car codes](Pictures/car-codes.webp) |
-
-### Gauge cluster
-
-![Accelerating through the gears, then letting off the gas](Pictures/gauge-cluster.webp)
-
-- **The big dial** has the revs, with speed, gear and horsepower in the middle.
-- **Around it** are water temperature, oil temperature, boost and fuel, with engine load, exhaust temperature and torque in the corners.
-- **Boost** is exactly what the game says, and goes below zero when you let off the gas. It's N/A if the car has no turbo or supercharger.
-- **The small dial** at the bottom left is oil pressure. BeamNG doesn't have that, so it's worked out from the revs, how hot the oil is, and oil leaks. The oil gauge blinks if it gets too low.
-
-### The map
-
-![The ten map styles](Pictures/map-styles.png)
-
-It turns with the car and zooms out as you go faster. Press `V` to go through the ten styles. The hills, water and ground come from the map you're driving on.
-
-### Speed limits and the shift light
-
-![Passing the speed limit, then the redline](Pictures/speed-limit.webp)
-
-The sign shows the limit of the road you're on. It starts flashing 5 mph over, faster the more you speed, and stays dark from 20 mph over. The shift light flashes from close to the redline, faster towards the limiter.
-
-### After you play
-
-You get your top speed, distance, cars used, resets, crashes and longest jump. Every drive is also saved in `%LOCALAPPDATA%\PC Scanner\BeamNG_drives.txt`.
-
-### Navigation
-
-![Driving a route with two stops](Pictures/navigation.webp)
-
-Set a destination on BeamNG's own map (press M in the game), like you always do. Your Cardputer copies that route and guides you there. There's nothing to set up.
-
-- **The route** is a thick line on the mini map, with a flag at the end. The map zooms in for each turn.
-- **The next turn** is at the top, with a sign, the distance, and a second sign if another turn comes right after it.
-- **Your progress** is in the corner: a bar, the distance and the time left.
-- **Wrong turn?** It says when you're off the route or going the wrong way. BeamNG finds a new route, and the Cardputer follows it.
-- **Stops** on the way are shown too, if the route has them. BeamNG's map only sets one destination, so those come from missions or other mods.
-- **On the other dashboard screens**, a small sign shows up when a turn is close. It can make a sound too.
-
-In the settings, under **BeamNG**, **Turn alerts** is for the small sign and the sound, and **Route opens map** (off at first) switches to the map by itself when you set a new destination.
-
-### Brake temperatures
-
-![Brakes heating up until they're critical](Pictures/brakes.webp)
-
-One box for each corner of the car, in °C: front left (FL), front right (FR), rear left (RL) and rear right (RR).
-
-- **NORMAL**, **HOT** gets an orange edge and a warning sign, and **CRITICAL** turns the whole box red. You pick where hot (200 to 450 °C, 300 at first) and critical (500 to 1000 °C, 600 at first) start, in the settings under **BeamNG**.
-- **On the other dashboard screens**, a small warning shows up when a brake is critical. **Brake alerts** turns that off, or adds a sound.
-- **They're the game's own numbers**, the surface of the disc or drum. That's what decides when brakes fade, and it jumps up quickly when you brake hard.
-- **A few vehicles don't track brake heat.** Then it's worked out with the same formula the game uses, from the braking force, wheel speed and airflow, with a typical brake for that wheel size. Those numbers have a **~** in front, and the title says *estimated*.
-- Trucks with more wheels show the hottest one of each corner. Boats and other things without brakes just say so.
 
 ### Screen savers
 
