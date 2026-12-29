@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 250" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="BeamNG sends the car's readings to PC Scanner on your PC, which adds temperatures and sends everything to the Cardputer over USB or Bluetooth. Key presses go back to the PC.">
+<rect width="960" height="250" rx="16" fill="#0a0e1a"/>
+<g fill="none" stroke="#38bdf8" stroke-width="2.5"><rect x="28" y="56" width="230" height="138" rx="14"/><rect x="365" y="56" width="230" height="138" rx="14"/><rect x="702" y="56" width="230" height="138" rx="14" fill="#38bdf8"/></g>
+<g text-anchor="middle" font-size="22" font-weight="700" fill="#38bdf8"><text x="143" y="94">BeamNG mod</text><text x="480" y="94">Your PC</text><text x="817" y="94" fill="#06101c">Cardputer</text></g>
+<g text-anchor="middle" font-size="16" fill="#c9d5ea"><text x="143" y="124">speed, revs, damage</text><text x="143" y="147">roads and route</text><text x="143" y="170">brakes, g-forces</text><text x="480" y="124">adds temperatures</text><text x="480" y="147">notices games</text><text x="480" y="170">checks for updates</text><g fill="#06101c"><text x="817" y="124">draws the screens</text><text x="817" y="147">plays the sounds</text><text x="817" y="170">sends your key presses</text></g></g>
+<g stroke="#33466e" stroke-width="2.5" stroke-linecap="round"><path d="M266 110H357M603 110H694M694 150H603"/></g>
+<g fill="#38bdf8"><path d="M357 103l9 7-9 7zM694 103l9 7-9 7zM603 143l-9 7 9 7z"/>
+<circle cx="290" cy="110" r="5"><animate attributeName="cx" values="268;352" dur="0.7s" repeatCount="indefinite"/></circle><circle cx="290" cy="110" r="5"><animate attributeName="cx" values="268;352" dur="0.7s" begin="-0.35s" repeatCount="indefinite"/></circle>
+<circle cx="630" cy="110" r="5"><animate attributeName="cx" values="605;689" dur="0.7s" repeatCount="indefinite"/></circle><circle cx="630" cy="110" r="5"><animate attributeName="cx" values="605;689" dur="0.7s" begin="-0.35s" repeatCount="indefinite"/></circle>
+<circle cx="650" cy="150" r="4"><animate attributeName="cx" values="692;606" dur="1.8s" repeatCount="indefinite"/></circle></g>
+<g text-anchor="middle" font-size="14" fill="#96a5be"><text x="311" y="92">40x a second</text><text x="648" y="92">USB or</text><text x="648" y="178">Bluetooth</text><text x="480" y="228">Everything stays between your own PC and your Cardputer</text></g>
+</svg>

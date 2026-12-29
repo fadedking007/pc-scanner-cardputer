@@ -1,0 +1,15 @@
+PC Scanner Temps is part of PC Scanner (MIT License).
+
+It uses these, unchanged:
+
+LibreHardwareMonitorLib 0.9.6   Mozilla Public License 2.0   https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+RAMSPDToolkit-NDD               Mozilla Public License 2.0   https://github.com/Blacktempel/RAMSPDToolkit
+DiskInfoToolkit                 Mozilla Public License 2.0   https://github.com/Blacktempel/DiskInfoToolkit
+BlackSharp.Core                 Mozilla Public License 2.0   https://github.com/Blacktempel/BlackSharp
+HidSharp                        Apache License 2.0           https://www.zer7.com/software/hidsharp
+System.Memory, System.Buffers, System.Numerics.Vectors,
+System.Runtime.CompilerServices.Unsafe   MIT License         https://github.com/dotnet
+
+The licenses: https://www.mozilla.org/MPL/2.0/   https://www.apache.org/licenses/LICENSE-2.0
+
+The PawnIO driver isn't in here. The setup downloads it from https://github.com/namazso/PawnIO.Setup

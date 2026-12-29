@@ -1,0 +1,52 @@
+PC SCANNER for Cardputer
+========================
+
+It's made for the M5Stack Cardputer Adv. On the older Cardputer, the keys
+don't work.
+
+1. Unzip this folder first (right-click the zip, then "Extract All").
+2. Plug the Cardputer into the PC with a USB cable, and switch it on.
+3. Double-click INSTALL.
+
+That puts PC Scanner on the Cardputer, and sets up the PC program and the
+BeamNG mod. It replaces what's on the Cardputer now, and asks first. The SD
+card is left alone.
+
+Windows may warn you about the file, because it isn't signed. If you're
+happy to run it, click "Run", or "More info" and then "Run anyway".
+
+IT WON'T START?
+Hold the G0 button while you plug it in, then run INSTALL again.
+
+THE KEYS
+  Arrows ( ; . , / )   move around
+  Enter                OK (hold it to clear codes)
+  esc or Del           back
+  1 to 8               jump to a screen
+  B / P                BeamNG / PC screens
+  S                    sound packs (T: blinker, X: extra sounds, E: listen)
+  C                    colors
+  V                    map style (BeamNG)
+  0                    battery
+  M  -  =              mute, volume
+  [  ]                 brightness
+  H                    this list
+
+WANT IT WIRELESS?
+Unplug it. On the PC, go to Settings > Bluetooth > Add device, pick
+"PC Scan Card", and type the number that the Cardputer shows. You only do
+this once.
+
+NO CPU TEMPERATURE?
+Right-click the orange gauge near the clock, pick "Real temperatures..."
+and click "Turn on". Windows asks for permission once.
+
+BEAMNG
+Get in a car and the dashboard shows up by itself. If it doesn't, open
+BeamNG's Mods menu and turn on "PC Scanner Dash".
+
+TO REMOVE IT
+Double-click UNINSTALL. That takes it off the PC. To put something else on
+the Cardputer, use M5Burner.
+
+More details are in README.md.

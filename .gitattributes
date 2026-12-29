@@ -1,0 +1,11 @@
+*.bat -text
+*.ps1 -text
+*.txt -text
+*.zip binary
+*.fap binary
+*.png binary
+*.dll binary
+*.exe binary
+
+*.bin binary
+*.gif binary

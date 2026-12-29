@@ -1,0 +1,286 @@
+# PC Scanner for Cardputer
+
+![PC Scanner: navigation, car dashboard and PC monitor running side by side](Pictures/banner.webp)
+
+Like a car's OBD2 reader, but for your PC. Your Cardputer shows live temperatures and usage in color, notices when you start a game, and turns into a working dashboard for BeamNG.drive, with a gauge cluster, sounds, a map with hills and water, brake temperatures and turn-by-turn navigation. It works over USB or Bluetooth.
+
+> **Made for the M5Stack Cardputer Adv.** The older Cardputer has a different keyboard, so the keys don't work on it.
+
+| | |
+|---|---|
+| **Your PC** | Live temperatures and usage, graphs, trouble codes with fixes, warnings |
+| **Any game** | Opens by itself while you play, and a recap when you quit |
+| **Real temperatures** | Finds the CPU's real sensor, and says where the number comes from |
+| **BeamNG** | Two tachometers, a gauge cluster with boost, shift light, speed limits, map, navigation, brakes, g-forces, race timer, car codes |
+| **Only on this one** | 6 color themes, 10 map styles, 8 sound packs, blinker sounds, hills and water on the map |
+| **Extras** | Screen savers, a battery page, and one-click updates |
+
+**[Download PC-Scanner-Cardputer.zip](https://github.com/fadedking007/pc-scanner-cardputer/raw/main/PC-Scanner-Cardputer.zip)** · [How to install](#install) · [The keys](#the-keys) · [What it does](#what-it-does) · [Real temperatures](#real-temperatures) · [Report a problem](https://github.com/fadedking007/pc-scanner-cardputer/issues)
+
+Have a Flipper Zero? There's a [version for that](https://github.com/fadedking007/pc-scanner) too.
+
+## Install
+
+1. Download **[PC-Scanner-Cardputer.zip](https://github.com/fadedking007/pc-scanner-cardputer/raw/main/PC-Scanner-Cardputer.zip)** and unzip it.
+2. Plug the Cardputer into your PC with a USB cable, and switch it on.
+3. Double-click **INSTALL**.
+
+It puts PC Scanner on the Cardputer, and sets up the PC program and the BeamNG mod. **It replaces what's on the Cardputer now**, and asks before it does. The SD card is left alone. Other ESP32 boards look the same to Windows, so unplug those first.
+
+Windows may warn you about the file, because it isn't signed. If you're happy to run it, click **Run**, or **More info** and then **Run anyway**. The installer and the PC program are plain text, so you can read them first.
+
+**If it won't start**, hold the **G0** button while you plug it in, then run INSTALL again.
+
+**If it says "no temp" for the CPU**, turn on [real temperatures](#real-temperatures).
+
+**For Bluetooth**, unplug the cable. In Windows, go to **Settings > Bluetooth > Add device**, pick **PC Scan Card**, and type the number that the Cardputer shows. You only do this once. It uses the cable whenever that's plugged in.
+
+<details>
+<summary>Without the installer</summary>
+
+`Files/cardputer_full.bin` is the whole thing in one file. Write it to address `0x0` with esptool or another ESP32 flashing tool. You still need the PC program for it to show anything: that's `Only the PC program` in `Extras`.
+
+</details>
+
+## How it works
+
+![BeamNG sends readings to your PC, your PC sends everything to the Cardputer, and your key presses go back](Pictures/how-it-works.svg)
+
+## The keys
+
+| Key | |
+|---|---|
+| Arrows ( `;` `.` `,` `/` ) | Move around |
+| `Enter` | OK. Hold it to clear a code |
+| `esc` or `Del` | Back |
+| `1` to `8` | Jump to a screen |
+| `B` / `P` | BeamNG or PC screens |
+| `S` | Sound packs |
+| `C` | Colors |
+| `V` | Map style |
+| `0` | Battery |
+| `M` `-` `=` | Mute, volume |
+| `[` `]` | Brightness |
+| `H` | Shows the keys on the screen |
+
+## What it does
+
+### Your PC
+
+![Starting up, then the gauges, temperatures, system page and graphs](Pictures/your-pc.webp)
+
+- CPU and GPU temperature and use, memory, disk, network, and graphs. The colors go from green to red as things get hot or busy.
+- **Trouble codes** such as *P0217 CPU overheating*, with a fix you can start from the Cardputer. Hold Enter to clear a code. If the problem is still there, it comes back later, and serious ones come back within an hour.
+- Optional warnings that flash, make a sound or show a message. You pick the limits.
+
+| A warning | A sleeping graphics card |
+|---|---|
+| ![A warning: CPU too hot](Pictures/warning.webp) | ![The graphics card falls asleep, and its last temperature and use stay on the screen](Pictures/gpu-asleep.webp) |
+
+Many laptops turn the graphics card off when nothing needs it. Then it has no temperature, so you see that it's asleep, with the last temperature and use from when it was on.
+
+### Real temperatures
+
+Windows doesn't let normal programs read the CPU's own sensor. On many desktops, the one it does share is made up and never changes. PC Scanner spots those, and says "no temp" instead of showing a wrong number.
+
+**To get the real one:** right-click the orange gauge near the clock, pick **Real temperatures...** and click **Turn on**. That sets up **PC Scanner Temps**, which comes with it. Windows asks for permission once, because it downloads and installs the [PawnIO](https://pawnio.eu) driver. After that it runs in the background and starts with Windows. You can turn it off in the same window. It's new, so please [say so](https://github.com/fadedking007/pc-scanner-cardputer/issues) if it doesn't work on your PC.
+
+**Already use another program?** PC Scanner finds these by itself while they're open:
+
+| Program | What to turn on in it |
+|---|---|
+| [Core Temp](https://www.alcpu.com/CoreTemp/) | Nothing |
+| GPU-Z | Nothing |
+| LibreHardwareMonitor | **Options > Remote Web Server > Run** |
+| HWiNFO | **Shared Memory Support** |
+| MSI Afterburner | **CPU temperature**, in its Monitoring settings |
+| AIDA64 | **Shared memory**, under External Applications |
+
+It also reads the sensors of some HP and Dell office PCs. The **Temp** line on the start-up screen shows which one it's using.
+
+### Colors
+
+![The six color themes](Pictures/colors.png)
+
+Press `C` to pick one.
+
+### Sounds
+
+Press `S` for the sound packs: Classic, Munich, Wolfsburg, Stuttgart, Tokyo, Detroit, Arcade and Space. They're all made from scratch, so none of them are copies of a real car's sounds. In there, `E` plays them, `T` turns the blinker sound on or off, and `X` the extra sounds. `M` mutes everything.
+
+### Game mode
+
+![A game running, and the recap after it](Pictures/game.webp)
+
+It opens by itself once you're really playing, and gives you a recap when you quit. A game that's just open in the background doesn't count, and neither does the Roblox home screen. While you play, warnings never cover the screen: you only get a few letters in the title bar or a small blinking "!".
+
+### BeamNG dashboard
+
+![A drive in BeamNG: launching, crashing and following the map](Pictures/demo.webp)
+
+It shows up by itself while BeamNG is open. Press up and down to switch screens, or `1` to `8` to jump to one.
+
+![The eight dashboard screens, in order](Pictures/dashboard-screens.png)
+
+- **Two tachometers** with speed, gear and warning lights. They shake when you accelerate hard, and get slammed around when you crash.
+- **Lean and bumps.** The whole dash moves with the g-forces: to the outside in corners, up on the brakes, and it bounces when you land. Low, med, high or off, in the settings under **BeamNG**.
+- **Shift light** set to each car's real redline. It flashes faster as you get closer to the limiter.
+- **Speed limit** of the road you're on. The sign flashes when you're speeding.
+- **G-force meter** with a graph and your hardest crash.
+- **Car codes** for what's broken. Clear them one at a time or all at once. They come back after 2 minutes unless you fix the car.
+- **Timers** for 0-60 and the quarter mile.
+
+| G-forces and a crash | Clearing car codes |
+|---|---|
+| ![G-force meter](Pictures/g-force.webp) | ![Car codes](Pictures/car-codes.webp) |
+
+### Gauge cluster
+
+![Accelerating through the gears, then letting off the gas](Pictures/gauge-cluster.webp)
+
+- **The big dial** has the revs, with speed, gear and horsepower in the middle.
+- **Around it** are water temperature, oil temperature, boost and fuel, with engine load, exhaust temperature and torque in the corners.
+- **Boost** is exactly what the game says, and goes below zero when you let off the gas. It's N/A if the car has no turbo or supercharger.
+- **The small dial** at the bottom left is oil pressure. BeamNG doesn't have that, so it's worked out from the revs, how hot the oil is, and oil leaks. The oil gauge blinks if it gets too low.
+
+### The map
+
+![The ten map styles](Pictures/map-styles.png)
+
+It turns with the car and zooms out as you go faster. Press `V` to go through the ten styles. The hills, water and ground come from the map you're driving on.
+
+### Speed limits and the shift light
+
+![Passing the speed limit, then the redline](Pictures/speed-limit.webp)
+
+The sign shows the limit of the road you're on. It starts flashing 5 mph over, faster the more you speed, and stays dark from 20 mph over. The shift light flashes from close to the redline, faster towards the limiter.
+
+### After you play
+
+You get your top speed, distance, cars used, resets, crashes and longest jump. Every drive is also saved in `%LOCALAPPDATA%\PC Scanner\BeamNG_drives.txt`.
+
+### Navigation
+
+![Driving a route with two stops](Pictures/navigation.webp)
+
+Set a destination on BeamNG's own map (press M in the game), like you always do. Your Cardputer copies that route and guides you there. There's nothing to set up.
+
+- **The route** is a thick line on the mini map, with a flag at the end. The map zooms in for each turn.
+- **The next turn** is at the top, with a sign, the distance, and a second sign if another turn comes right after it.
+- **Your progress** is in the corner: a bar, the distance and the time left.
+- **Wrong turn?** It says when you're off the route or going the wrong way. BeamNG finds a new route, and the Cardputer follows it.
+- **Stops** on the way are shown too, if the route has them. BeamNG's map only sets one destination, so those come from missions or other mods.
+- **On the other dashboard screens**, a small sign shows up when a turn is close. It can make a sound too.
+
+In the settings, under **BeamNG**, **Turn alerts** is for the small sign and the sound, and **Route opens map** (off at first) switches to the map by itself when you set a new destination.
+
+### Brake temperatures
+
+![Brakes heating up until they're critical](Pictures/brakes.webp)
+
+One box for each corner of the car, in °C: front left (FL), front right (FR), rear left (RL) and rear right (RR).
+
+- **NORMAL**, **HOT** gets an orange edge and a warning sign, and **CRITICAL** turns the whole box red. You pick where hot (200 to 450 °C, 300 at first) and critical (500 to 1000 °C, 600 at first) start, in the settings under **BeamNG**.
+- **On the other dashboard screens**, a small warning shows up when a brake is critical. **Brake alerts** turns that off, or adds a sound.
+- **They're the game's own numbers**, the surface of the disc or drum. That's what decides when brakes fade, and it jumps up quickly when you brake hard.
+- **A few vehicles don't track brake heat.** Then it's worked out with the same formula the game uses, from the braking force, wheel speed and airflow, with a typical brake for that wheel size. Those numbers have a **~** in front, and the title says *estimated*.
+- Trucks with more wheels show the hottest one of each corner. Boats and other things without brakes just say so.
+
+### Screen savers
+
+![Screen savers](Pictures/screen-savers.webp)
+
+After 10 minutes without touching the PC's mouse or keyboard, a screen saver comes on, and 5 minutes later the screen goes dark. There are five to pick from, or turn it off.
+
+### Battery
+
+Press `0` to see how full the battery is, what it's using, and about how long is left. It only charges with the switch on the side set to **ON**. The time and the current are estimates.
+
+### Settings
+
+![Going through the settings](Pictures/changing-settings.webp)
+
+Nearly everything can be changed or turned off on the Cardputer itself:
+
+- **Screen:** brightness, dark screen, screen saver, startup screen
+- **PC and games:** °F or °C, how long cleared codes stay away, game mode
+- **BeamNG:** mph or km/h, speed limit, turn alerts, shift light, shakes, lean and bumps, coordinates, brake limits
+- **Warnings:** which ones, at what limit, and how they show up
+
+> **Sensitive to flashing lights?** The shift light flashes 2 to 5 times a second. The speed limit sign flashes up to 5 times a second when you're speeding. Turn off **Shift light** and **Speed limit** in the settings, under **BeamNG**, and **Crash shake**, **Tach shake** and **Lean and bumps** if moving pictures bother you.
+
+## Updates
+
+![An update on the Cardputer](Pictures/update.webp)
+
+PC Scanner checks this page for a new version once a day. When there is one, your Cardputer asks if you want it. Say yes and it updates the PC program, the BeamNG mod and the Cardputer. Your settings stay. Restart BeamNG afterwards if it was open.
+
+To look for one right away, right-click the orange gauge near the clock and pick **Check for updates now**. Nothing is installed without asking. To turn the daily check off, untick **Check by itself every day** in the same menu.
+
+## What's new
+
+| Version | |
+|---|---|
+| **7.4** | The first version on this page |
+
+## What you need
+
+- An M5Stack **Cardputer Adv** and a USB-C cable that carries data.
+- Windows 10 or 11.
+- For the dashboard: BeamNG.drive 0.32 or newer.
+
+**How well tested is it?** It's new. The USB side has been used on a real Cardputer Adv. Bluetooth, the gauge cluster's numbers, and the hills and water on the map have passed their tests on a computer, but haven't been tried much for real yet. Please [say how it goes](https://github.com/fadedking007/pc-scanner-cardputer/issues).
+
+**A Cardputer and a Flipper Zero on one PC?** Use this download for both. Its PC program works with either, and `I have a Flipper Zero too` in `Extras` puts the matching app on the Flipper. Running the installer from the Flipper's page afterwards would take the Cardputer part out again.
+
+## Something not working?
+
+Open an [issue](https://github.com/fadedking007/pc-scanner-cardputer/issues) and say what happened and what you were doing. It helps to add `%LOCALAPPDATA%\PC Scanner\PC_Scanner_log.txt`. It has your PC's name in the first line, so take that out if you'd rather not share it.
+
+## Good to know
+
+- **Speed limits and the mini map** come from the roads that BeamNG's traffic uses. Some dirt paths are missing, and the limits may not match the signs in the game.
+- **Navigation** uses the route that BeamNG picked. The turns are worked out from the shape of the roads, so an odd junction can get an odd sign. The time left goes by the speed limits.
+- **Crashes** in the BeamNG recap are a guess, based on sudden jumps in damage.
+- **Car code numbers** are matched to BeamNG's damage by hand. They're for fun, not for fixing a real car.
+
+## Is it safe?
+
+- The installer needs no admin rights, and your readings never leave your PC and Cardputer.
+- **PC Scanner Temps** is the one exception, and it's off until you turn it on. It needs admin rights and the PawnIO driver, because Windows guards the CPU's sensor. The part with those rights runs from Program Files, where ordinary programs can't change it, only reads sensors, and never uses the internet after the setup. The setup gets the driver from its official page and checks that it's the right file. The code is in `Source/PC Scanner Temps`. Windows may say "unknown publisher", because the app isn't signed.
+- It uses Espressif's own tool, `esptool`, to write to the Cardputer. It's the official file from [version 4.8.1](https://github.com/espressif/esptool/releases/tag/v4.8.1).
+- Apart from that driver, the only thing it uses the internet for is updates. It gets them from this GitHub page, checks that the download matches, and always asks first.
+- The Cardputer can only ask the PC for seven things: restart, open Storage, Power or Battery settings, open Task Manager, stop the program, or install an update. A restart needs a long press.
+- To notice games, it asks Windows for the file name of the program in front. It never touches the game itself. For Roblox, it also looks in Roblox's own log on your PC for lines about joining and leaving a game.
+- For the screen saver, it asks Windows how many seconds ago the mouse or keyboard was used. It never sees what you type.
+- The BeamNG mod only reads values, including the route on the game's map. It never changes your route, your car or the game. It sends them to your own PC, not over the network.
+
+## To remove it
+
+Double-click **UNINSTALL**. That takes the PC program and the BeamNG mod off your PC. To put something else on the Cardputer, use M5Burner. Anything you put on it replaces PC Scanner.
+
+## What's in here
+
+| | |
+|---|---|
+| `INSTALL.bat` | Sets everything up |
+| `UNINSTALL.bat` | Takes it off your PC again |
+| `Extras` | Install just one part, put it on the Cardputer again, or add a Flipper Zero |
+| `Files` | What the installer uses |
+| `Source` | The code for the Cardputer app, the BeamNG mod and PC Scanner Temps |
+| `Tests` | Checks that run before every new version |
+| `LICENSES` | The licenses of what it's built with |
+
+## Build it yourself
+
+You need [ESP-IDF](https://github.com/espressif/esp-idf) 5.4. In `Source/Cardputer app`, run `idf.py build`. The `core` folder is the same code as the Flipper version. The BeamNG mod is the `lua` and `mod_info` folders in a zip.
+
+## Credits
+
+- Letters from [Roboto](https://github.com/googlefonts/roboto-classic) (SIL Open Font License), and icons from [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0).
+- The settings for the screen and the sound chip come from M5Stack's [M5GFX](https://github.com/m5stack/M5GFX) and [M5Unified](https://github.com/m5stack/M5Unified) (MIT).
+- Built with Espressif's [ESP-IDF](https://github.com/espressif/esp-idf) (Apache 2.0). The installer comes with [esptool](https://github.com/espressif/esptool) 4.8.1 (GPL 2.0 or later), unchanged. Its source is on that page.
+- PC Scanner Temps reads the sensors with [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) (MPL 2.0).
+- Idea, design and testing by fadedking007. The code was written by Claude, an AI made by Anthropic.
+
+This is a fan project. It isn't made by or connected to M5Stack, Espressif or BeamNG.
