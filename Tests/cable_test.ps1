@@ -37,7 +37,7 @@ function Connect-Ble {
 function Send-Ble($b, $line) { if (-not $script:bleOpen) { throw 'sent on closed Bluetooth' }; if ((State) -notmatch 'air') { throw 'Unreachable' }; $script:onBle++; Mark }
 function Read-Ble { 'PCSCAN3 87 3.4' }
 function Pack($b) { "$b`n" }; function Int($v) { 1 }; function Clean($t, $n) { "$t" }; function Read-All { @{ Cpu = 1 } }
-foreach ($f in 'Get-IdleLine', 'Get-TempLine', 'Get-GpuLine', 'Set-GpuLast', 'Watch-Game', 'Watch-Version', 'Set-IconText', 'Set-LinkFile', 'Request-Check', 'Stop-Worker', 'Stop-Nvidia', 'Update-Gauge', 'Add-GameReading', 'Get-GameLines', 'Get-Kind', 'Read-App', 'Do-Fix', 'Send-Mail', 'Step-Update', 'Show', 'Set-Quiet', 'Send-Driving') {
+foreach ($f in 'Get-IdleLine', 'Get-TempLine', 'Get-GpuLine', 'Set-GpuLast', 'Watch-Game', 'Watch-Version', 'Set-IconText', 'Set-LinkFile', 'Request-Check', 'Stop-Worker', 'Stop-Nvidia', 'Update-Gauge', 'Add-GameReading', 'Get-GameLines', 'Get-Kind', 'Read-App', 'Do-Fix', 'Send-Mail', 'Step-Update', 'Show', 'Set-Quiet', 'Send-Driving', 'Test-Zomboid', 'Send-Zomboid', 'Get-ZombGoodbye') {
     Set-Item "function:$f" { }
 }
 . ([scriptblock]::Create($cable))

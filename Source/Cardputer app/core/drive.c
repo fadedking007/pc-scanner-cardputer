@@ -37,7 +37,7 @@ static bool metric(const Pc* p) {
 
 // cm a second to mph or km/h
 static int32_t shown(const Pc* p, int32_t cms) {
-    return metric(p) ? (cms * 36 + 500) / 1000 : (cms * 22369 / 1000 + 500) / 1000;
+    return metric(p) ? (cms * 36 + 500) / 1000 : (int32_t)(((int64_t)cms * 22369 / 1000 + 500) / 1000);
 }
 
 // Times a run from standing still: 0-60 mph (or 0-100 km/h) and the quarter mile

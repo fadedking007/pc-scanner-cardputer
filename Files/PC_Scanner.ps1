@@ -4,7 +4,7 @@
 # or Bluetooth to PC Scanner on an M5Stack Cardputer Adv or a Flipper Zero. It needs no admin rights and sends none of
 # those readings over the internet.
 #
-# Once a day it asks GitHub if there is a new version. It never installs one without being told to,
+# When it's plugged in it asks GitHub if there is a new version. It never installs one without being told to,
 # and it checks the download first. Right-click the orange gauge to turn this off.
 #
 # The Cardputer can ask for exactly seven things, listed under "fixes" below: restart the PC, open
@@ -23,6 +23,10 @@
 # OutGauge works too, but it has no check engine light, car names, resets and so on. Each drive is also written to BeamNG_drives.txt in
 # this folder.
 #
+# Project Zomboid: while the game is open, this reads the small file that the PC Scanner mod for it writes
+# (Zomboid\mod_storage\pcscanner\live.txt) and the street map in the game's folder. It changes neither of them.
+# Your checklist is in "Zomboid checklist.txt" in this folder.
+#
 # When Flippy Claude has a new version of the Flipper app and there's no cable, this sends it to
 # the app over Bluetooth.
 #
@@ -35,8 +39,8 @@ param([switch]$Background)
 
 $ErrorActionPreference = 'SilentlyContinue'
 $None = -1
-$version = '7.8'
-$appVersion = '7.8'   # the app that comes with it. It only changes when the app does
+$version = '8.0'
+$appVersion = '8.0'   # the app that comes with it. It only changes when the app does
 $source = 'https://raw.githubusercontent.com/fadedking007/pc-scanner-cardputer/main/'
 
 # Only one copy at a time
@@ -374,6 +378,7 @@ function Send-Parts($link) {
         Remove-Item -LiteralPath $doneFile
     }
     $rows += @([IO.File]::ReadAllLines($partsFile) | Where-Object { $_ -match '^[\w.]{1,19},\d{1,6},\d{1,5}$' })
+    if ($rows.Count -gt 20) { $rows = @($rows | Where-Object { $_ -notmatch '^icon' }) }   # the most it can show
     if ($rows.Count -gt 20) { return }
     for ($i = 0; $i -lt $rows.Count; $i++) {
         Send-Line $link "U,$i,$($rows.Count),$($rows[$i])"
@@ -538,7 +543,7 @@ function Install-Newer {
     if (-not $installer) { throw 'the download is missing its installer' }
     [IO.File]::WriteAllText($agreedFile, $new.Version)
     Write-Log "installing version $($new.Version)"
-    Start-Process powershell.exe -WindowStyle Hidden -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "' + $installer.FullName + '" -Pc -BeamNG -Update')
+    Start-Process powershell.exe -WindowStyle Hidden -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "' + $installer.FullName + '" -Pc -BeamNG -Zomboid -Update')
     Pause-For 20000
     throw 'the installer did not start'
 }
@@ -548,6 +553,7 @@ function Read-App([string]$said) {
     $at = $said.LastIndexOf('PCSCAN3')
     if ($at -ge 0 -and $said.Substring($at) -match '^PCSCAN3 \d+ [\d.]+.* new\b') { $script:nameWant = $true }   # it was just opened
     if ($at -ge 0) { $script:mapWant = if ($said.Substring($at) -match ' map([01])') { [int]$Matches[1] } else { -1 }; $script:brakeWant = $said.Substring($at) -match ' brk'; $script:engineWant = $said.Substring($at) -match ' eng\b'; $script:landWant = $said.Substring($at) -match ' land0' }
+    if ($at -ge 0 -and $said.Substring($at) -match ' ck(\d{1,2})\.([0-9a-f]{1,4})\b') { try { Save-ZombTicks ([int]$Matches[1]) ([Convert]::ToInt32($Matches[2], 16)) } catch { } }
     if ($said -match 'PCSCAN3 (\d{1,3}) (\d{1,3}\.\d{1,3})\b') { $script:app = @{ Api = [int]$Matches[1]; Version = $Matches[2] } }
 }
 
@@ -1098,6 +1104,7 @@ function Get-GameName([string]$path) {
     if ($path -match '\\(steamapps\\common|Epic Games|XboxGames|Riot Games|GOG Galaxy\\Games|EA Games)\\([^\\]+)\\') {
         $name = $Matches[2]
         if ($name -eq 'Counter-Strike Global Offensive') { $name = 'Counter-Strike 2' }
+        if ($name -eq 'ProjectZomboid') { $name = 'Project Zomboid' }
         if ($name -match '^(wallpaper_engine|Launcher|SteamVR|Steamworks Shared|Riot Client)$') { return '' }
         $name = ($name -replace '[^\x20-\x7E]', '' -replace '[*,]', '' -replace '\s+', ' ').Trim()
         return $name.Substring(0, [math]::Min(21, $name.Length))
@@ -1180,9 +1187,10 @@ function Watch-Game {
         $front = $name -and $id -eq $g.Id
         # BeamNG sends data the whole time you drive, also while you look at something else
         if ($g.Name -like 'BeamNG*' -and ($now - $script:driveSeen).TotalSeconds -lt 3) { $front = $true }
+        if ($g.Name -eq 'Project Zomboid' -and ($now - $script:zomb.Seen).TotalSeconds -lt 3) { $front = $true }
         if ($front) { $g.Seen = $now; $g.Active = $true }
         $away = ($now - $g.Seen).TotalSeconds
-        if ($g.Active -and $away -gt $(if ($g.Name -like 'BeamNG*') { 300 } else { 30 })) { $g.Active = $false; Write-Log "not playing $($g.Name) right now" }
+        if ($g.Active -and $away -gt $(if ($g.Name -like 'BeamNG*' -or $g.Name -eq 'Project Zomboid') { 300 } else { 30 })) { $g.Active = $false; Write-Log "not playing $($g.Name) right now" }
         if ($g.Active) { $g.Played += $gap }
         $gone = $g.Process.HasExited -or -not (Get-Process -Id $g.Id)
         if (-not $gone -and $away -gt 10 -and -not (Test-Window $g)) { $gone = $true }
@@ -1597,6 +1605,279 @@ function Get-MapLine {
     return $line
 }
 
+# ---------- Project Zomboid ----------
+
+# The mod writes how your character is doing in a small file, four times a second. This reads it and sends what
+# changed. The streets on the map come from the game's own map file, and only the ones you've found already.
+$zombFile = Join-Path $env:USERPROFILE 'Zomboid\mod_storage\pcscanner\live.txt'
+$zombList = Join-Path $PSScriptRoot 'Zomboid checklist.txt'
+$script:zomb = @{ Open = $false; Number = ''; Seen = [datetime]::MinValue; Data = @{}; Flags = @('0', '0'); Sent = @{}; When = @{}; Until = [datetime]::MinValue }
+$script:zombMap = $null     # the streets, once they're loaded
+$script:zombListWas = ''
+$script:zombItems = @()
+$script:zombListId = 1
+
+function Test-Zomboid { $script:game -and $script:game.Name -eq 'Project Zomboid' }
+
+# Takes what's in the file apart. It's written while this reads it, so half a file is ignored.
+function Read-ZombText([string]$text) {
+    if ($text -notmatch '^PCSCANPZ\|1\|(\d+)\|[^|\r\n]*\|([01])\|([01])\|([01])\r?\n') { return $false }
+    $number = $Matches[1]; $flags = $Matches[3], $Matches[4]
+    if ($text -notmatch "\nEND\|$number\r?\n$" -or $number -eq $script:zomb.Number) { return $false }
+    $data = @{ NOTE = @(); SKILL = @(); DAY = @() }
+    foreach ($line in $text.Split("`n")) {
+        $at = $line.IndexOf('|')
+        if ($at -lt 1) { continue }
+        $kind = $line.Substring(0, $at); $rest = $line.Substring($at + 1).TrimEnd("`r")
+        if ($kind -in 'NOTE', 'SKILL', 'DAY') { $data[$kind] += $rest } else { $data[$kind] = $rest }
+    }
+    $script:zomb.Number = $number; $script:zomb.Flags = $flags; $script:zomb.Data = $data; $script:zomb.Seen = Get-Date
+    return $true
+}
+
+function Read-ZombFile {
+    $stream = $null
+    try {
+        $stream = New-Object IO.FileStream $zombFile, 'Open', 'Read', 'ReadWrite, Delete'
+        if ($stream.Length -gt 60000) { return }
+        $bytes = New-Object byte[] $stream.Length
+        $n = $stream.Read($bytes, 0, $bytes.Length)
+        [void](Read-ZombText ([Text.Encoding]::UTF8.GetString($bytes, 0, $n)))
+    } catch { } finally { if ($stream) { $stream.Dispose() } }
+}
+
+# Only letters that the small screens have, and nothing that means something in a message
+function Get-Plain([string]$text, [int]$most) {
+    $t = -join ($text.Normalize('FormD').ToCharArray() | Where-Object { [Globalization.CharUnicodeInfo]::GetUnicodeCategory($_) -ne 'NonSpacingMark' })
+    $t = ($t -replace '[^\x20-\x7E]', '' -replace '[*]', '' -replace '\s+', ' ').Trim()
+    return $t.Substring(0, [math]::Min($most, $t.Length))
+}
+
+# ---------- its map ----------
+
+# Reads the streets and town names from the game's folder. Every street is a list of straight pieces, and each piece is
+# in the squares of 256 by 256 that it goes through, so that the ones nearby are found quickly.
+function Import-ZombMap([string]$folder) {
+    $map = @{ Pieces = New-Object 'System.Collections.Generic.List[object]'; Near = @{}; Towns = @(); X = [int]::MaxValue; Y = 0; Known = ''; Id = 0; Local = @() }
+    $xml = New-Object Xml.XmlDocument
+    $xml.Load((Join-Path $folder 'streets.xml'))
+    foreach ($street in $xml.DocumentElement.ChildNodes) {
+        if ($street.LocalName -ne 'street') { continue }
+        $name = Get-Plain $street.GetAttribute('name') 20
+        $width = [double]::Parse($street.GetAttribute('width'), [Globalization.CultureInfo]::InvariantCulture)
+        $last = $null
+        foreach ($point in $street.GetElementsByTagName('point')) {
+            $p = [double]::Parse($point.GetAttribute('x'), [Globalization.CultureInfo]::InvariantCulture), [double]::Parse($point.GetAttribute('y'), [Globalization.CultureInfo]::InvariantCulture)
+            if ($last) {
+                $n = $map.Pieces.Count
+                $map.Pieces.Add(@($last[0], $last[1], $p[0], $p[1], $width, $name))
+                for ($cx = [math]::Floor([math]::Min($last[0], $p[0]) / 256); $cx -le [math]::Floor([math]::Max($last[0], $p[0]) / 256); $cx++) {
+                    for ($cy = [math]::Floor([math]::Min($last[1], $p[1]) / 256); $cy -le [math]::Floor([math]::Max($last[1], $p[1]) / 256); $cy++) {
+                        $key = "$cx,$cy"
+                        if (-not $map.Near.ContainsKey($key)) { $map.Near[$key] = New-Object 'System.Collections.Generic.List[int]' }
+                        $map.Near[$key].Add($n)
+                    }
+                }
+            }
+            $last = $p
+        }
+    }
+    $signs = Join-Path $folder 'worldmap-annotations.lua'
+    if (Test-Path -LiteralPath $signs) {
+        $map.Towns = @(foreach ($m in [regex]::Matches([IO.File]::ReadAllText($signs), '"MapLabel_(\w+)", "text-town", (\d+), (\d+)')) {
+            , @(($m.Groups[1].Value -creplace '(?<=[a-z])(?=[A-Z])', ' '), [int]$m.Groups[2].Value, [int]$m.Groups[3].Value)
+        })
+    }
+    return $map
+}
+
+# Whether you've been near this spot. The mod sends 32 by 32 blocks of 32 squares, four in each letter.
+function Test-Found($known, [double]$x, [double]$y) {
+    $i = [int][math]::Floor(($x - $known.X) / 32); $j = [int][math]::Floor(($y - $known.Y) / 32)
+    if ($i -lt 0 -or $j -lt 0 -or $i -gt 31 -or $j -gt 31) { return $false }
+    return ([Convert]::ToInt32($known.Bits.Substring($j * 8 + ($i -shr 2), 1), 16) -band (8 -shr ($i -band 3))) -ne 0
+}
+
+function Get-Pair([double]$v) { $n = [int][math]::Max(0, [math]::Min(4095, [math]::Round($v))); return [string][char](48 + ($n -shr 6)) + [char](48 + ($n -band 63)) }
+
+# The found pieces of street within 500 meters, as lines for the map. North is up there, so y is the other way around.
+function Update-ZombMap([int]$x, [int]$y, [string]$found) {
+    $map = $script:zombMap
+    if (-not $map -or $found -notmatch '^(-?\d+)\|(-?\d+)\|([0-9a-f]{256})$') { return }
+    if ([math]::Abs($x - $map.X) -lt 100 -and [math]::Abs($y - $map.Y) -lt 100 -and $found -eq $map.Known) { return }
+    $known = @{ X = [int]$Matches[1]; Y = [int]$Matches[2]; Bits = $Matches[3] }
+    $map.X = $x; $map.Y = $y; $map.Known = $found
+    $seen = @{}; $list = New-Object 'System.Collections.Generic.List[object]'
+    foreach ($cx in ([math]::Floor(($x - 500) / 256))..([math]::Floor(($x + 500) / 256))) {
+        foreach ($cy in ([math]::Floor(($y - 500) / 256))..([math]::Floor(($y + 500) / 256))) {
+            foreach ($n in $map.Near["$cx,$cy"]) {
+                if ($null -eq $n -or $seen[$n]) { continue }
+                $seen[$n] = $true
+                $p = $map.Pieces[$n]
+                $dx = $p[2] - $p[0]; $dy = $p[3] - $p[1]
+                $steps = [int][math]::Max(1, [math]::Ceiling([math]::Sqrt($dx * $dx + $dy * $dy) / 16))
+                $from = -1
+                for ($i = 0; $i -le $steps; $i++) { # longer stretches that are all found go in one piece
+                    $on = $false
+                    if ($i -lt $steps) {
+                        $mx = $p[0] + $dx * ($i + 0.5) / $steps; $my = $p[1] + $dy * ($i + 0.5) / $steps
+                        $on = [math]::Abs($mx - $x) -lt 500 -and [math]::Abs($my - $y) -lt 500 -and (Test-Found $known $mx $my)
+                    }
+                    if ($on -and $from -lt 0) { $from = $i }
+                    if (-not $on -and $from -ge 0) {
+                        $a = $p[0] + $dx * $from / $steps; $b = $p[1] + $dy * $from / $steps; $c = $p[0] + $dx * $i / $steps; $d = $p[1] + $dy * $i / $steps
+                        $far = [math]::Min([math]::Abs($a - $x) + [math]::Abs($b - $y), [math]::Abs($c - $x) + [math]::Abs($d - $y))
+                        $list.Add([pscustomobject]@{ Far = $far; At = @($a, $b, $c, $d); Width = $p[4]; Name = $p[5] })
+                        $from = -1
+                    }
+                }
+            }
+        }
+    }
+    $map.Local = @($list | Sort-Object Far | Select-Object -First 192)
+    $all = foreach ($r in $map.Local) {
+        (Get-Pair (($r.At[0] - $x + 512) * 4)) + (Get-Pair (($y - $r.At[1] + 512) * 4)) + (Get-Pair (($r.At[2] - $x + 512) * 4)) + (Get-Pair (($y - $r.At[3] + 512) * 4)) + [char](48 + [int][math]::Min(63, $r.Width))
+    }
+    $all = @($all)
+    $parts = [int][math]::Max(1, [math]::Ceiling($all.Count / 16))
+    $map.Id = $map.Id % 99 + 1
+    $lines = @{}
+    foreach ($n in 1..$parts) { $lines[$n] = "Y,$($map.Id),$n,$parts,$x,$(-$y)," + (-join @($all | Select-Object -Skip (($n - 1) * 16) -First 16)) }
+    $script:roads = @{ Id = "zomboid $($map.Id)"; Count = $parts; Lines = $lines }
+}
+
+# The street you're on and the town you're in, if there is one
+function Get-ZombPlace([int]$x, [int]$y) {
+    $map = $script:zombMap
+    if (-not $map) { return '' }
+    $best = 30.0; $street = ''
+    foreach ($r in $map.Local) {
+        if ($r.Far -gt 1200) { break }
+        $dx = $r.At[2] - $r.At[0]; $dy = $r.At[3] - $r.At[1]; $len = $dx * $dx + $dy * $dy
+        $t = if ($len -gt 0) { [math]::Max(0.0, [math]::Min(1.0, (($x - $r.At[0]) * $dx + ($y - $r.At[1]) * $dy) / $len)) } else { 0 }
+        $ex = $r.At[0] + $t * $dx - $x; $ey = $r.At[1] + $t * $dy - $y; $off = [math]::Sqrt($ex * $ex + $ey * $ey)
+        if ($off -lt $best) { $best = $off; $street = $r.Name }
+    }
+    $town = ''; $near = 1100.0
+    foreach ($t in $map.Towns) { $off = [math]::Sqrt([math]::Pow($t[1] - $x, 2) + [math]::Pow($t[2] - $y, 2)); if ($off -lt $near * $(if ($t[0] -eq 'Louisville') { 2 } else { 1 })) { $near = $off; $town = $t[0] } }
+    return (@($street, $town) | Where-Object { $_ }) -join ', '
+}
+
+# ---------- the checklist ----------
+
+# A text file with one thing on each line: "[ ] Find a generator", or "[x]" once it's done
+function Read-ZombList {
+    if (-not (Test-Path -LiteralPath $zombList)) {
+        [IO.File]::WriteAllText($zombList, "[ ] Find a safe house`r`n[ ] Fill up on water`r`n[ ] Find a backpack`r`n[ ] Get tools`r`n[ ] Find a generator`r`n")
+    }
+    $text = [IO.File]::ReadAllText($zombList)
+    if ($text -eq $script:zombListWas) { return }
+    $script:zombListWas = $text
+    $script:zombListId = $script:zombListId % 98 + 1
+    $script:zombItems = @(foreach ($line in ($text -split '\r?\n')) {
+        if ($line -match '^\s*(?:\[([ xX]?)\])?\s*(\S.*)$') { $name = Get-Plain $Matches[2] 23; if ($name) { @{ Done = "$($Matches[1])" -eq 'x'; Name = $name } } }
+    }) | Select-Object -First 10
+    $script:zombItems = @($script:zombItems)
+}
+
+# Something was ticked on the Flipper or Cardputer: " ck4.1f" is list 4 with one bit for each thing
+function Save-ZombTicks([int]$id, [int]$ticks) {
+    if ($id -ne $script:zombListId -or -not $script:zombItems.Count) { return }
+    $n = 0
+    $lines = foreach ($line in ([IO.File]::ReadAllText($zombList) -split '\r?\n')) {
+        if ($n -lt 10 -and $line -match '^(\s*)(?:\[[ xX]?\])?\s*(\S.*)$' -and (Get-Plain $Matches[2] 23)) { "$($Matches[1])[$(if ($ticks -shr $n -band 1) { 'x' } else { ' ' })] $($Matches[2])"; $n++ } else { $line }
+    }
+    [IO.File]::WriteAllText($zombList, ($lines -join "`r`n"))
+}
+
+# ---------- what goes to the Flipper ----------
+
+# Everything there is to say right now, by name. The number is how often it's repeated in seconds, in case it got lost.
+function Get-ZombNews {
+    $z = $script:zomb; $d = $z.Data
+    $live = ((Get-Date) - $z.Seen).TotalSeconds -lt 6
+    $news = [ordered]@{}
+    $news.q = @("z,q,$(if (-not $live) { 1 } elseif ($z.Flags[1] -eq '1') { 4 } elseif ($z.Flags[0] -eq '1') { 3 } else { 2 })", 3)
+    if (-not $live) { return $news }
+    if ($d.STAT) { $news.s = @("z,s,$($d.STAT.Replace('|', ','))", 5) }
+    if ($d.DO) {
+        $f = $d.DO.Split('|')
+        if ($f.Count -ge 6) { $news.a = @("z,a,$($f[0..4] -join ','),$(Get-Plain ($f[5..($f.Count - 1)] -join ' ') 31)", 5) }
+    }
+    if ($d.POS) {
+        $f = [int[]]$d.POS.Split('|'); $car = if ($d.CAR) { [int[]]$d.CAR.Split('|') } else { $null }
+        $news.p = @("z,p,$($f[0]),$(-$f[1]),$($f[3]),$($f[2]),$(if ($car) { "1,$($car[0]),$(-$car[1])" } else { '0,0,0' })", 4)
+        if ($d.KNOWN) { Update-ZombMap $f[0] $f[1] $d.KNOWN }
+        $news.n = @("z,n,$(Get-Plain (Get-ZombPlace $f[0] $f[1]) 29)", 6)
+    }
+    if ($d.BODY) {
+        $parts = foreach ($part in $d.BODY.Split('|')) { $v = [int[]]$part.Split(','); '{0:x2}{1:x4}{2:x2}' -f [math]::Max(0, [math]::Min(255, $v[0])), ($v[1] -band 0xFFFF), [math]::Max(0, [math]::Min(255, $v[2])) }
+        if (@($parts).Count -eq 17) { $news.b = @("z,b,$(-join $parts)", 6) }
+    }
+    if ($d.MOOD) { $news.m = @("z,m,$($d.MOOD)", 6) }
+    if ($d.LIFE) { $f = [int[]]$d.LIFE.Split('|'); $news.l = @("z,l,$($f[0]),$($f[1]),$($f[2] * 60 + $f[3]),$([int]$script:game.Played)", 10) }
+    if ($d.SKY) { $f = $d.SKY.Split('|'); if ($f.Count -eq 7) { $news.w = @("z,w,$($f[0..5] -join ','),$(Get-Plain $f[6] 14)", 8) } }
+    foreach ($s in $d.DAY) { $news["d$($s.Substring(0, 1))"] = @("z,d,$($s.Replace('|', ','))", 20) }
+    $n = 0
+    foreach ($s in $d.SKILL) { $f = $s.Split('|'); $news["k$n"] = @("z,k,$n,$($d.SKILL.Count),$($f[0]),$($f[1]),$(Get-Plain $f[2] 15)", 40); $n++ }
+    if ($d.NOTE.Count) {
+        $n = 0
+        foreach ($s in $d.NOTE) { $f = $s.Split('|'); $news["y$n"] = @("z,y,$n,$($d.NOTE.Count),$($f[0]),$(-[int]$f[1]),$(Get-Plain $f[2] 15)", 20); $n++ }
+    } else { $news.y = @('z,y,0,0,0,0,', 20) }
+    $n = 0
+    foreach ($i in $script:zombItems) { $news["c$n"] = @("z,c,$($script:zombListId),$n,$($script:zombItems.Count),$([int]$i.Done),$($i.Name)", 15); $n++ }
+    if (-not $n) { $news.c = @("z,c,$($script:zombListId),0,0,0,", 15) }
+    return $news
+}
+
+# The next few lines to send: what changed first, and only a handful at once so that Bluetooth keeps up
+function Get-ZombLines([int]$most) {
+    $z = $script:zomb; $now = Get-Date
+    $news = Get-ZombNews
+    $changed = @(); $old = @()
+    foreach ($k in $news.Keys) {
+        if ($z.Sent[$k] -ne $news[$k][0]) { $changed += $k } elseif (($now - $z.When[$k]).TotalSeconds -gt $news[$k][1]) { $old += $k }
+    }
+    foreach ($k in @(@($changed) + @($old) | Select-Object -First $most)) { $z.Sent[$k] = $news[$k][0]; $z.When[$k] = $now; $news[$k][0] }
+}
+
+# Sends the news for a while, like Send-Driving does for BeamNG
+function Send-Zomboid([int]$ms, [scriptblock]$send) {
+    $z = $script:zomb
+    if (-not $z.Open) {
+        $z.Open = $true; $z.Number = ''; $z.Sent = @{}
+        if (-not $script:zombMap) {
+            try {
+                $folder = Split-Path (Get-FrontPath $script:game.Id)
+                foreach ($up in 1..3) { if ($folder -and -not (Test-Path -LiteralPath (Join-Path $folder 'media\maps'))) { $folder = Split-Path $folder } }
+                $script:zombMap = Import-ZombMap (Join-Path $folder 'media\maps\Muldraugh, KY')
+                Write-Log "Zomboid: $($script:zombMap.Pieces.Count) pieces of street, $($script:zombMap.Towns.Count) towns"
+            } catch { Write-Log "Zomboid: no streets for the map: $_" }
+        }
+    }
+    try { Read-ZombList } catch { }
+    $w = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $was = ((Get-Date) - $z.Seen).TotalSeconds -lt 6
+        Read-ZombFile
+        if (-not $was -and ((Get-Date) - $z.Seen).TotalSeconds -lt 6) { Write-Log 'Zomboid: the mod is sending' }
+        foreach ($line in @(Get-ZombLines 6)) { & $send $line }
+        foreach ($n in 1..2) { $map = Get-MapLine; if ($map) { & $send $map } }
+        Pause-For ([math]::Max(10, [math]::Min(200, $ms - $w.ElapsedMilliseconds)))
+    } while ($w.ElapsedMilliseconds -lt $ms -and -not $script:stop)
+}
+
+# Says that the game was closed, a few times in case it gets lost
+function Get-ZombGoodbye {
+    $z = $script:zomb
+    if ($z.Open) {
+        $z.Open = $false; $z.Until = (Get-Date).AddSeconds(12); $z.Seen = [datetime]::MinValue; $z.Data = @{}
+        $script:roads = $null; $script:roadQueue.Clear(); $script:roadsSent = ''
+        if ($script:zombMap) { $script:zombMap.X = [int]::MaxValue }
+    }
+    if ((Get-Date) -lt $z.Until) { 'z,q,0' }
+}
+
 # The newest message from the game, if there is one
 function Read-Gauge {
     $from = New-Object Net.IPEndPoint ([Net.IPAddress]::Any), 0
@@ -1746,6 +2027,7 @@ if ($Background) {
         })
         $tempsApp = Join-Path $PSScriptRoot 'Temps\PC Scanner Temps.exe'
         if (Test-Path -LiteralPath $tempsApp) { $menu.Items.Add('Real temperatures...').add_Click({ Start-Process -FilePath $tempsApp }) }
+        $menu.Items.Add('Zomboid checklist...').add_Click({ try { Read-ZombList; Start-Process notepad.exe -ArgumentList ('"' + $zombList + '"') } catch { } })
         $menu.Items.Add('Stop PC Scanner').add_Click({ $script:stop = $true })
         $script:icon = New-Object Windows.Forms.NotifyIcon
         $script:icon.Icon = [Drawing.Icon]::FromHandle($picture.GetHicon())
@@ -1956,6 +2238,14 @@ while (-not $script:stop) {
         if ($script:gauge) {
             $left = [math]::Max(100, 1000 - ((Get-Date) - $started).TotalMilliseconds)
             Send-Driving $left { param($line) if ($port) { $port.Write((Pack $line)) } else { Send-Ble $ble $line } }
+        }
+        if (Test-Zomboid) {
+            if ($tick -eq 0) { $script:zomb.Sent = @{} } # it was just connected, so it knows nothing yet
+            $left = [math]::Max(200, 1000 - ((Get-Date) - $started).TotalMilliseconds)
+            Send-Zomboid $left { param($line) if ($port) { $port.Write((Pack $line)) } else { Send-Ble $ble $line } }
+        } else {
+            $line = Get-ZombGoodbye
+            if ($line) { if ($port) { $port.Write((Pack $line)) } else { Send-Ble $ble $line } }
         }
     } catch {
         Write-Log "disconnected: $_"

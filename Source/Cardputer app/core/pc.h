@@ -5,10 +5,10 @@
 #include <stdint.h>
 #include "color.h"
 
-#define APP_VERSION "7.8"
+#define APP_VERSION "8.0"
 // How long the start-up screen stays, in tenths of a second, about. A bit longer with the line about temperatures.
 #define BOOT_FRAMES(p) ((p)->temps[0] ? 44 : 38)
-#define PAGES 10
+#define PAGES 11
 #define PAGE_GRAPH 3
 #define PAGE_GAME 4
 #define PAGE_DRIVE 5
@@ -24,6 +24,7 @@
 #define PAGE_CODES 6
 #define PAGE_SETTINGS 8
 #define PAGE_QUIT 9
+#define PAGE_ZOMB 10 // comes after the one for BeamNG, see pc_order
 #define VIEW_BRAKES 7
 #define DRIVE_VIEWS 8
 #define TRIP_CARS 6
@@ -114,6 +115,13 @@ typedef enum {
     SetFire, // it burns and blows up along with the car
     SetWater, // and fills with water
     SetSmoke, // smoke, and what leaks out of it
+    SetZOpen, // open the page for Project Zomboid by itself
+    SetZAlert, // warn when the character isn't doing well, 2 also buzzes
+    SetZHealth, // from where on. These four are in the order of the warnings in zomb.c.
+    SetZHunger,
+    SetZThirst,
+    SetZTired,
+    SetZRemind, // small tips, like a bandage that has to be changed
     SetCount,
     SetTest = SetCount, // a button at the end of the list, not a setting
     SetShow, // also a button: the screen saver right now
@@ -137,7 +145,7 @@ typedef enum {
     UpdateFailed,
 } UpdateState;
 
-#define PARTS 20
+#define PARTS 24
 
 typedef struct {
     char name[20];
@@ -422,6 +430,60 @@ typedef struct {
 
 #define AIR_PIECE 196
 
+// ---------- Project Zomboid, see zomb.c ----------
+#define Z_PARTS 17
+#define Z_MOODS 24
+#define Z_SKILLS 40
+#define Z_NOTES 10
+#define Z_LIST 10
+#define Z_ZOOMS 4
+
+typedef enum { ZOff, ZWaiting, ZLive, ZPaused, ZDead } ZState;
+typedef enum { ZvHome, ZvBody, ZvDoing, ZvWeather, ZvMap, ZvSkills, ZvList, Z_VIEWS } ZView;
+typedef enum { ZUp, ZDown, ZLeft, ZRight, ZOk, ZBack } ZKey;
+// In the order of the mod's STAT line. 0 to 100, or -1 if the game didn't say.
+typedef enum { ZsHealth, ZsHunger, ZsThirst, ZsFatigue, ZsEndurance, ZsPain, ZsStress, ZsPanic, ZsBored, ZsSad, ZsSick, ZsWet, ZsTemp, ZsLoad, ZsMost, ZsCount } ZStat;
+// The ones that get a tip, in the order of the mod's MOOD line
+enum { MoodTired = 1, MoodWet = 8, MoodHeavy = 15, MoodHot = 17, MoodCold = 18 };
+enum { HurtBleeding = 1, HurtInfected = 128, HurtBandage = 256, HurtDirty = 512, HurtSplint = 1024, HurtGlass = 2048, HurtBullet = 4096, HurtWounds = 0x18FF };
+
+typedef struct {
+    uint8_t state, view;
+    bool known, body, placed, has_car, opened, pan, ping, ticked;
+    uint8_t sheet, part, zoom, first, row; // what's picked on each screen
+    int16_t stat[ZsCount];
+    int32_t hours, kills, session;
+    uint16_t clock; // minutes after midnight
+    uint8_t mood[Z_MOODS];
+    uint8_t health[Z_PARTS], pain[Z_PARTS];
+    uint16_t hurt[Z_PARTS];
+    uint8_t act;
+    int16_t done; // 1/1000
+    int32_t left, page, pages;
+    uint32_t left_when;
+    char what[32];
+    int32_t x, y, car_x, car_y; // meters, north is up
+    int16_t way, floor, pan_x, pan_y;
+    char place[30];
+    uint8_t skills, level[Z_SKILLS], xp[Z_SKILLS];
+    char skill[Z_SKILLS][16];
+    uint8_t notes;
+    struct {
+        int32_t x, y;
+        char text[16];
+    } note[Z_NOTES];
+    uint8_t items, list_id;
+    uint16_t ticks; // one bit for each thing on the checklist
+    char item[Z_LIST][24];
+    uint8_t alert; // one bit for each
+    uint8_t sky, days; // the weather now, and how many days are known
+    int16_t air, wind, dawn, dusk;
+    struct {
+        int8_t kind, low, high, from;
+    } day[5];
+    uint32_t alert_frame;
+} Zomb;
+
 typedef struct {
     uint8_t snap[1024]; // the picture being sent
     uint8_t pack[1040];
@@ -435,6 +497,7 @@ typedef struct {
     uint8_t air_token, air_piece;
     uint8_t remote; // a button pressed on the PC
     Drive drive;
+    Zomb z;
     Game game;
     Trip trip;
     Update update;
@@ -517,7 +580,7 @@ void update_io_cancel(void* io);
 void pc_defaults(Pc* p);
 bool pc_settings_ok(const uint8_t* set);
 // Which setting is on a row of the Settings page
-#define FOLDERS 4
+#define FOLDERS 5
 // How many rows a folder has. Folder 0 is the list of folders.
 uint8_t pc_rows(uint8_t folder);
 Setting pc_row(uint8_t folder, uint8_t row);
@@ -661,6 +724,25 @@ void game_leave(Pc* p);
 // recap after it, and the BeamNG page only while BeamNG is open.
 void pc_turn(Pc* p, int way);
 void pc_offer(Pc* p);
+// Opens a page by itself, unless someone is busy with something else
+void pc_show_page(Pc* p, uint8_t page);
+// The pages in the order of the arrow buttons
+extern const uint8_t pc_order[PAGES];
+// What the PC should send for the open screen, to put in the answer
+const char* pc_wants(const Pc* p);
+void zomb_line(Pc* p, const char* s);
+bool zomb_live(const Pc* p);
+bool zomb_key(Pc* p, ZKey k, bool hold); // returns true if it did something
+int zomb_zoom(const Zomb* z);
+void zomb_draw(Canvas* c, const Pc* p);
+// Cuts a line off at the edges of the screen. Returns false if nothing is left.
+bool map_cut(float* x1, float* y1, float* x2, float* y2);
+// From ui.c
+void ui_header(Canvas* c, const Pc* p, const char* title);
+void ui_right(Canvas* c, int x, int y, const char* s);
+void ui_mid(Canvas* c, int x, int y, const char* s);
+void ui_fit(Canvas* c, int x, int y, int width, const char* s);
+void ui_sign(Canvas* c, int x, int y);
 // Call now and then with how full the Flipper is
 void pc_battery(Pc* p, int percent, bool plugged);
 // Draws a battery bar if the Flipper isn't plugged in, ending at x. Returns how wide it is.

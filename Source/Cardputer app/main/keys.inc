@@ -48,6 +48,10 @@ static bool handle_key(Pc* p, const InputEvent* e) {
         p->job = JobIdle;
         return true;
     }
+    if(p->page == PAGE_ZOMB && p->live && (e->type == InputTypeShort || e->type == InputTypeRepeat || (e->type == InputTypeLong && e->key == InputKeyOk))) {
+        const ZKey k = e->key == InputKeyUp ? ZUp : e->key == InputKeyDown ? ZDown : e->key == InputKeyLeft ? ZLeft : e->key == InputKeyRight ? ZRight : e->key == InputKeyOk ? ZOk : ZBack;
+        if((e->type != InputTypeRepeat || p->z.pan) && zomb_key(p, k, e->type == InputTypeLong)) return true;
+    }
     if(e->type == InputTypeLong && e->key == InputKeyOk && p->live) {
         if(p->page == PAGE_DRIVE && p->drive.view == VIEW_CODES) {
             drive_clear(p);

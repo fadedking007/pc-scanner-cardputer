@@ -40,9 +40,9 @@ static int hex(char c) {
 }
 
 // Opens a page by itself, unless that's switched off or something more important is going on
-static void show_page(Pc* p, uint8_t page) {
+void pc_show_page(Pc* p, uint8_t page) {
     if(!p->set[SetGame] || p->job != JobIdle || p->page == PAGE_SETTINGS || p->page == page) return;
-    if(p->page != PAGE_GAME && p->page != PAGE_DRIVE) p->game.page_was = p->page;
+    if(p->page != PAGE_GAME && p->page != PAGE_DRIVE && p->page != PAGE_ZOMB) p->game.page_was = p->page;
     p->page = page;
 }
 
@@ -70,9 +70,9 @@ static void game_line(Pc* p, char kind, const char* s) {
         if(g->on && !was) {
             g->recap = false;
             drive_reset(&p->drive);
-            show_page(p, PAGE_GAME);
+            pc_show_page(p, PAGE_GAME);
         }
-        if(!g->on && !g->recap && (p->page == PAGE_GAME || (was && p->page == PAGE_DRIVE))) game_leave(p);
+        if(!g->on && !g->recap && (p->page == PAGE_GAME || (was && (p->page == PAGE_DRIVE || p->page == PAGE_ZOMB)))) game_leave(p);
         return;
     }
     if(v[0] == g->id) return; // each one is sent a few times
@@ -88,7 +88,7 @@ static void game_line(Pc* p, char kind, const char* s) {
     g->sheet = 0;
     g->on = false;
     g->ping = p->set[SetGame];
-    show_page(p, PAGE_GAME);
+    pc_show_page(p, PAGE_GAME);
 }
 
 bool pc_parse(Pc* p, char* line) {
@@ -139,7 +139,7 @@ bool pc_parse(Pc* p, char* line) {
     case 'D':
         if(drive_line(p, s) && !p->driving) {
             p->driving = true;
-            show_page(p, PAGE_DRIVE);
+            pc_show_page(p, PAGE_DRIVE);
         }
         return false;
     case 'N': // 0 BeamNG isn't open, 1 it's not sending, 2 the port is taken
@@ -204,6 +204,9 @@ bool pc_parse(Pc* p, char* line) {
         return false;
     case 'f':
         fx_line(p, s);
+        return false;
+    case 'z':
+        zomb_line(p, s);
         return false;
     case 'T':
     case 'K':
@@ -275,8 +278,8 @@ bool pc_parse(Pc* p, char* line) {
     return true;
 }
 
-static const uint8_t set_default[SetCount] = {0, 0, 0, 0, 0, 1, 1, 1, 1, 3, 3, 3, 3, 1, 1, 0, 1, 2, 1, 1, 1, 0, 1, 1, 1, 1, 0, 2, 1, 1, 2, 1, 1, 1, 1};
-static const uint8_t set_choices[SetCount] = {3, 2, 3, 3, 2, 2, 2, 2, 2, 6, 6, 5, 5, 2, 2, 3, 2, 4, 2, 3, 2, 2, 2, SAVERS + 1, 4, 3, 2, 6, 6, 3, 4, 2, 2, 2, 2};
+static const uint8_t set_default[SetCount] = {0, 0, 0, 0, 0, 1, 1, 1, 1, 3, 3, 3, 3, 1, 1, 0, 1, 2, 1, 1, 1, 0, 1, 1, 1, 1, 0, 2, 1, 1, 2, 1, 1, 1, 1, 1, 2, 3, 2, 2, 3, 1};
+static const uint8_t set_choices[SetCount] = {3, 2, 3, 3, 2, 2, 2, 2, 2, 6, 6, 5, 5, 2, 2, 3, 2, 4, 2, 3, 2, 2, 2, SAVERS + 1, 4, 3, 2, 6, 6, 3, 4, 2, 2, 2, 2, 2, 3, 5, 5, 5, 5, 2};
 
 void pc_defaults(Pc* p) {
     memcpy(p->set, set_default, sizeof(p->set));
@@ -299,6 +302,7 @@ static const uint8_t folder_rows[FOLDERS][17] = {
     {SetLight, SetDark, SetFlip, SetBoot, SetSaver, SetSaverAfter, SetShow, SetNone},
     {SetTemps, SetReturn, SetGame, SetNone},
     {SetSpeed, SetLimit, SetTurns, SetRoute, SetShift, SetShake, SetLean, SetCrash, SetCracks, SetFire, SetWater, SetSmoke, SetPlace, SetBrakes, SetBrakeHot, SetBrakeCritical, SetNone},
+    {SetZOpen, SetZAlert, SetZHealth, SetZHunger, SetZThirst, SetZTired, SetZRemind, SetNone},
     {SetLow, SetWarn, SetBuzz, SetFlash, SetMessage, SetRed, SetCpuTemp, SetGpuTemp, SetCpuUse, SetGpuUse, SetTest, SetNone},
 };
 
@@ -338,6 +342,7 @@ bool pc_close(Pc* p) {
 
 bool pc_page_shown(const Pc* p, uint8_t page) {
     if(page == PAGE_GAME) return p->game.on || p->game.recap;
+    if(page == PAGE_ZOMB) return p->z.state != ZOff;
     return page != PAGE_DRIVE || p->drive.state != DriveClosed;
 }
 
@@ -368,10 +373,25 @@ void pc_offer(Pc* p) {
     p->job = JobConfirm;
 }
 
+const uint8_t pc_order[PAGES] = {0, 1, 2, PAGE_GRAPH, PAGE_GAME, PAGE_DRIVE, PAGE_ZOMB, PAGE_CODES, 7, PAGE_SETTINGS, PAGE_QUIT};
+
+const char* pc_wants(const Pc* p) {
+    static char say[24];
+    const Zomb* z = &p->z;
+    const bool drive = p->page == PAGE_DRIVE, map = (drive && p->drive.view == VIEW_MAP) || (p->page == PAGE_ZOMB && z->view == ZvMap);
+    // The PC only sends the map while someone is looking at it
+    int n = snprintf(say, sizeof(say), "%s", drive && p->drive.view == VIEW_BRAKES ? " brk" : drive && p->drive.view == VIEW_CLUSTER ? " eng" :
+                     !map ? "" : p->drive.map.roads[p->drive.map.now].id ? " map1" : " map0");
+    if(z->ticked) snprintf(say + n, sizeof(say) - n, " ck%u.%x", z->list_id, z->ticks); // the checklist, to save it
+    return say;
+}
+
 void pc_turn(Pc* p, int way) {
-    uint8_t from = p->page;
-    do p->page = (p->page + PAGES + way) % PAGES;
-    while(!pc_page_shown(p, p->page));
+    uint8_t from = p->page, at = 0;
+    while(pc_order[at] != from && at < PAGES - 1) at++;
+    do at = (at + PAGES + way) % PAGES;
+    while(!pc_page_shown(p, pc_order[at]));
+    p->page = pc_order[at];
     if(from == PAGE_GAME) p->game.recap = false; // seen it
     if(from == PAGE_SETTINGS) p->folder = p->set_sel = 0;
 }

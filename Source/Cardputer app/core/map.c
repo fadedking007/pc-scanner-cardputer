@@ -77,7 +77,7 @@ void place_line(Pc* p, const char* s) {
 }
 
 // Cuts off whatever is outside of the screen. Returns false if nothing is left.
-static bool cut(float* x1, float* y1, float* x2, float* y2) {
+bool map_cut(float* x1, float* y1, float* x2, float* y2) {
     float from = 0, to = 1, dx = *x2 - *x1, dy = *y2 - *y1;
     const float start[2] = {*x1, *y1}, step[2] = {dx, dy}, end[2] = {127, 63};
     for(int i = 0; i < 2; i++) {
@@ -104,7 +104,7 @@ static bool cut(float* x1, float* y1, float* x2, float* y2) {
 
 void line_draw(Canvas* c, int x1, int y1, int x2, int y2) {
     float e[4] = {x1, y1, x2, y2};
-    if(cut(&e[0], &e[1], &e[2], &e[3])) canvas_draw_line(c, e[0] + 0.5f, e[1] + 0.5f, e[2] + 0.5f, e[3] + 0.5f);
+    if(map_cut(&e[0], &e[1], &e[2], &e[3])) canvas_draw_line(c, e[0] + 0.5f, e[1] + 0.5f, e[2] + 0.5f, e[3] + 0.5f);
 }
 
 // The route is a thick line that starts at the car
@@ -141,7 +141,7 @@ static void route(Canvas* c, const Pc* p, float x, float y, float si, float co, 
             float dx = r->at[i][0] - x, dy = r->at[i][1] - y;
             float zx = cx + (dx * co - dy * si) * size, zy = cy - (dx * si + dy * co) * size;
             float e[4] = {lx, ly, zx, zy};
-            if(cut(&e[0], &e[1], &e[2], &e[3])) color_line(c, e[0], e[1], e[2], e[3], lap ? 3.4f : 5.0f, lap ? look->route : look->route_edge);
+            if(map_cut(&e[0], &e[1], &e[2], &e[3])) color_line(c, e[0], e[1], e[2], e[3], lap ? 3.4f : 5.0f, lap ? look->route : look->route_edge);
             lx = zx;
             ly = zy;
         }
@@ -168,7 +168,7 @@ static void route(Canvas* c, const Pc* p, float x, float y, float si, float co, 
         bool tall = (zx - ax) * (zx - ax) < (zy - ay) * (zy - ay);
         for(int k = -2; k <= 2; k++) {
             float e[4] = {ax + (tall ? k : 0), ay + (tall ? 0 : k), zx + (tall ? k : 0), zy + (tall ? 0 : k)};
-            if(cut(&e[0], &e[1], &e[2], &e[3])) canvas_draw_line(c, e[0] + 0.5f, e[1] + 0.5f, e[2] + 0.5f, e[3] + 0.5f);
+            if(map_cut(&e[0], &e[1], &e[2], &e[3])) canvas_draw_line(c, e[0] + 0.5f, e[1] + 0.5f, e[2] + 0.5f, e[3] + 0.5f);
         }
         // Rounds the corners off
         if(zx >= 2 && zy >= 2 && zx < 126 && zy < 62) canvas_draw_disc(c, zx + 0.5f, zy + 0.5f, 2);
@@ -231,7 +231,7 @@ void map_draw(Canvas* c, const Pc* p) {
                     e[k] = cx + (dx * co - dy * si) * size;
                     e[k + 1] = cy - (dx * si + dy * co) * size;
                 }
-                if(!cut(&e[0], &e[1], &e[2], &e[3])) continue;
+                if(!map_cut(&e[0], &e[1], &e[2], &e[3])) continue;
                 float broad = w / m->zoom * 0.62f;
                 broad = broad < 1.15f + is * 0.35f ? 1.15f + is * 0.35f : broad > 5 ? 5 : broad;
                 if(lap == 0) broad += look->casing / 10.0f;
@@ -249,7 +249,7 @@ void map_draw(Canvas* c, const Pc* p) {
             e[k + 1] = cy - (dx * si + dy * co) * size;
         }
         float dx = e[2] - e[0], dy = e[3] - e[1];
-        if(!cut(&e[0], &e[1], &e[2], &e[3])) continue;
+        if(!map_cut(&e[0], &e[1], &e[2], &e[3])) continue;
 #ifdef PC_COLOR
         float broad = r->width[i] / m->zoom * (nav_state(p) ? 0.35f : 0.55f);
         color_line(c, e[0], e[1], e[2], e[3], broad < 0.8f ? 0.8f : broad > 3.6f ? 3.6f : broad,

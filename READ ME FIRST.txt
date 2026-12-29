@@ -45,6 +45,10 @@ BEAMNG
 Get in a car and the dashboard shows up by itself. If it doesn't, open
 BeamNG's Mods menu and turn on "PC Scanner Dash".
 
+PROJECT ZOMBOID (Build 42)
+In the game, open Mods and turn on "PC Scanner", then load your save. For a
+save you already have, turn it on in that save's own mod list too.
+
 TO REMOVE IT
 Double-click UNINSTALL. That takes it off the PC. To put something else on
 the Cardputer, use M5Burner.

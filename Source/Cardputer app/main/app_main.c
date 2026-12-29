@@ -26,7 +26,7 @@
 #define FRAME_MS 100
 #define LOST_MS 6000
 #define LINE_MAX 240
-#define BUILD 19 // goes up when only this version changes, so that its installer knows
+#define BUILD 20 // goes up when only this version changes, so that its installer knows
 
 // The same words as on the Flipper, for the shared key handling
 typedef enum { InputKeyUp, InputKeyDown, InputKeyRight, InputKeyLeft, InputKeyOk, InputKeyBack } InputKey;
@@ -122,6 +122,8 @@ static void strip(const Pc* p) {
             bool here = order[i] == p->drive.view;
             px_ring(93.5f + i * 9, y + 8, here ? 3.2f : 1.8f, 0, here ? ORANGE : dark);
         }
+    } else if(p->page == PAGE_ZOMB && p->live) {
+        for(int i = 0; i < Z_VIEWS; i++) px_ring(98 + i * 9, y + 8, i == p->z.view ? 3.2f : 1.8f, 0, i == p->z.view ? ORANGE : dark);
     } else {
         const char* tip = "H = keys";
         px_text(120 - px_width(FontKeyboard, tip) / 2, y + 12, FontKeyboard, tip, grey);
@@ -360,19 +362,21 @@ static bool extra_key(int k) {
     } else if(p->live && k >= '1' && k <= '8' && p->update.state == UpdateOff && p->job == JobIdle && !p->saver) {
         static const uint8_t order[DRIVE_VIEWS] = {0, VIEW_MAP, 1, VIEW_BRAKES, 5, 4, 2, VIEW_CODES};
         static const uint8_t pages[] = {0, 1, 2, PAGE_GRAPH, PAGE_CODES, 7, PAGE_SETTINGS, PAGE_SETTINGS};
-        if(p->page == PAGE_DRIVE) {
+        if(p->page == PAGE_ZOMB) {
+            if(k - '1' < Z_VIEWS) p->z.view = k - '1', p->z.pan = false;
+        } else if(p->page == PAGE_DRIVE) {
             p->drive.view = order[k - '1'];
             p->drive.code_sel = 0;
         } else if(pc_page_shown(p, pages[k - '1']))
             p->page = pages[k - '1'];
         p->folder = 0;
         p->touched = p->frame;
-    } else if(p->live && (k == 'b' || k == 'p')) {
-        uint8_t to = k == 'b' ? PAGE_DRIVE : 0;
+    } else if(p->live && (k == 'b' || k == 'p' || k == 'z')) {
+        uint8_t to = k == 'b' ? PAGE_DRIVE : k == 'z' ? PAGE_ZOMB : 0;
         if(pc_page_shown(p, to))
             p->page = to;
         else
-            say("BeamNG isn't open");
+            say(k == 'z' ? "Zomboid isn't open" : "BeamNG isn't open");
     } else
         return false;
     return true;
@@ -670,6 +674,10 @@ void app_main(void) {
             bool left = (t >= TurnSlightLeft && t <= TurnSharpLeft) || t == TurnKeepLeft, right = (t >= TurnSlightRight && t <= TurnSharpRight) || t == TurnKeepRight;
             sound_play(p->drive.nav.state == NavArrived ? SoundThere : left ? SoundLeft : right ? SoundRight : SoundTurn);
         }
+        if(p->z.ping) {
+            p->z.ping = false;
+            sound_play(SoundLow);
+        }
         if(p->drive.brakes.ping) {
             p->drive.brakes.ping = false;
             sound_play(SoundHot);
@@ -715,11 +723,7 @@ void app_main(void) {
 
         // ---- answers
         char say_what[80];
-        const char* map = p->page == PAGE_DRIVE && p->drive.view == VIEW_BRAKES ? " brk" :
-                          p->page == PAGE_DRIVE && p->drive.view == VIEW_CLUSTER ? " eng" :
-                          p->page != PAGE_DRIVE || p->drive.view != VIEW_MAP    ? "" :
-                          p->drive.map.roads[p->drive.map.now].id               ? " map1" :
-                                                                                  " map0";
+        const char* map = pc_wants(p);
         int len;
         uint8_t sum8 = 0;
         if(u->state == UpdateReceiving || u->state == UpdateChecking) {

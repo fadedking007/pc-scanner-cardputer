@@ -1,4 +1,4 @@
-# Installs the Windows part of PC Scanner for Cardputer: the PC program and the BeamNG mod.
+# Installs the Windows part of PC Scanner for Cardputer: the PC program and the mods for BeamNG and Project Zomboid.
 # Install_Cardputer.ps1 puts it on the Cardputer itself, and then runs this one.
 #
 # With -Flipper it also puts the matching app on a Flipper Zero, for people who have both. PC Scanner also runs this by itself,
@@ -6,9 +6,12 @@
 #   - %LOCALAPPDATA%\PC Scanner, and shortcuts on the desktop, in the Start menu and in Startup
 #   - /ext/apps/USB/pc_scanner.fap on the Flipper, only with -Flipper
 #   - pc_scanner_dash.zip in BeamNG's mods folder
-param([switch]$Pc, [switch]$Flipper, [switch]$BeamNG, [switch]$Remove, [switch]$Update)
+#   - Zomboid\mods\PCScanner in your user folder, for Project Zomboid
+param([switch]$Pc, [switch]$Flipper, [switch]$BeamNG, [switch]$Zomboid, [switch]$Remove, [switch]$Update)
 $ErrorActionPreference = 'Stop'
-$all = -not ($Pc -or $Flipper -or $BeamNG)
+$all = -not ($Pc -or $Flipper -or $BeamNG -or $Zomboid)
+# Older versions ask for the mods with only -BeamNG when they update
+if ($Update -and $BeamNG) { $Zomboid = $true }
 $here = $PSScriptRoot
 $latin = [Text.Encoding]::GetEncoding(28591)
 $program = Join-Path $env:LOCALAPPDATA 'PC Scanner'
@@ -322,6 +325,31 @@ function Install-Mod {
     Add-Result 'BeamNG mod' 'OK' $(if ($open) { 'close BeamNG and open it again' } else { 'just get in a car and drive' })
 }
 
+# ---------- Project Zomboid ----------
+
+# The mod goes in the game's own folder for mods. You turn it on in the game, in the Mods menu.
+function Install-Zomboid {
+    $folder = Join-Path $env:USERPROFILE 'Zomboid'
+    if (-not (Test-Path -LiteralPath $folder)) {
+        if ($Update) { return }
+        Say "Project Zomboid isn't on this PC, or it was never opened, so there's nothing to do"
+        Add-Result 'Zomboid mod' 'SKIPPED' "Project Zomboid isn't on this PC. Everything else still works"
+        return
+    }
+    $mine = Join-Path $folder 'mods\PCScanner'
+    $marker = Join-Path $program 'zomboid_mod.txt'
+    # An update doesn't bring the mod back if you took it out
+    if ($Update -and (Test-Path -LiteralPath $marker) -and -not (Test-Path -LiteralPath $mine)) { return }
+    if (Test-Path -LiteralPath $mine) { Remove-Item -LiteralPath $mine -Recurse -Force }
+    [void](New-Item -ItemType Directory -Force (Join-Path $folder 'mods'))
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $here 'pc_scanner_zomboid.zip'), (Join-Path $folder 'mods'))
+    if (Test-Path -LiteralPath $program) { [IO.File]::WriteAllText($marker, 'The Project Zomboid mod was installed. An update leaves it out if you removed it since.') }
+    Say 'Added the mod. Turn it on in the game: Mods > PC Scanner' 'Green'
+    if ($Update) { [IO.File]::AppendAllText((Join-Path $program 'installed.txt'), "Zomboid mod`r`n") }
+    Add-Result 'Zomboid mod' 'OK' 'turn on "PC Scanner" in the Mods menu of the game'
+}
+
 # ---------- removing ----------
 
 function Remove-All {
@@ -338,19 +366,25 @@ function Remove-All {
         if ((Test-Path -LiteralPath $temps) -and -not (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'PC Scanner Temps'))) { Remove-Item -LiteralPath $temps -Recurse -Force }
         $extra = Join-Path $program 'update'
         if (Test-Path -LiteralPath $extra) { Remove-Item -LiteralPath $extra -Recurse -Force }
-        foreach ($n in @('PC_Scanner.ps1', 'PC_Scanner_log.txt', 'link.txt', 'updating.txt', 'no_update_checks.txt', 'installed.txt', 'temp_tip.txt', 'gpu_last.txt', 'pc_scanner_parts.txt', 'pc_scanner_cardputer.bin') + $builds.Values) {
+        foreach ($n in @('PC_Scanner.ps1', 'PC_Scanner_log.txt', 'link.txt', 'updating.txt', 'no_update_checks.txt', 'installed.txt', 'temp_tip.txt', 'gpu_last.txt', 'zomboid_mod.txt', 'pc_scanner_parts.txt', 'pc_scanner_cardputer.bin') + $builds.Values) {
             $f = Join-Path $program $n
             if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f }
         }
         $left = if (Test-Path -LiteralPath $program) { @(Get-ChildItem -LiteralPath $program -Force).Count } else { 0 }
         if (-not $left -and (Test-Path -LiteralPath $program)) { Remove-Item -LiteralPath $program }
         if (-not $all) { Say 'PC Scanner is still on the Cardputer. To replace it, put something else on it with M5Burner' }
-        Add-Result 'PC program' 'REMOVED' $(if ($left) { "your BeamNG drives are still in $program" } else { '' })
+        Add-Result 'PC program' 'REMOVED' $(if ($left) { "your BeamNG drives and checklist are still in $program" } else { '' })
     }
     if ($all -or $BeamNG) {
         $folder = Find-BeamNG
         $file = if ($folder) { Join-Path $folder 'mods\pc_scanner_dash.zip' }
         if ($file -and (Test-Path -LiteralPath $file)) { Remove-Item -LiteralPath $file; Add-Result 'BeamNG mod' 'REMOVED' '' }
+    }
+    if ($all -or $Zomboid) {
+        foreach ($f in 'mods\PCScanner', 'mod_storage\pcscanner') {
+            $f = Join-Path (Join-Path $env:USERPROFILE 'Zomboid') $f
+            if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Recurse -Force; if ($f -like '*PCScanner' -and $f -like '*mods*') { Add-Result 'Zomboid mod' 'REMOVED' '' } }
+        }
     }
     if ($all -or $Flipper) {
         if ((Find-Port) -and (Connect-Flipper 20)) {
@@ -380,9 +414,10 @@ function Start-Installer {
         $script:steps = 1
         Start-Step 'Removing' { Remove-All }
     } else {
-        $script:steps = if ($all) { 3 } else { [int]$Pc.IsPresent + [int]$Flipper.IsPresent + [int]$BeamNG.IsPresent }
+        $script:steps = if ($all) { 4 } else { [int]$Pc.IsPresent + [int]$Flipper.IsPresent + [int]$BeamNG.IsPresent + [int][bool]$Zomboid }
         if ($all -or $Pc) { Start-Step 'PC program' { Install-Program } }
         if ($all -or $BeamNG) { Start-Step 'BeamNG mod' { Install-Mod } }
+        if ($all -or $Zomboid) { Start-Step 'Project Zomboid mod' { Install-Zomboid } }
         if ($all -or $Flipper) { Start-Step 'Flipper app' { Install-App } }
     }
     Write-Host ''

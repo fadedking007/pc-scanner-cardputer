@@ -132,6 +132,14 @@ static bool any_bad(const Pc* p, uint8_t* count) {
     return false;
 }
 
+void ui_right(Canvas* c, int x, int y, const char* s) {
+    right(c, x, y, s);
+}
+
+void ui_mid(Canvas* c, int x, int y, const char* s) {
+    mid(c, x, y, s);
+}
+
 static void header(Canvas* c, const Pc* p, const char* title) {
     // The battery needs some room
     bool cell = p->battery != NONE;
@@ -144,12 +152,12 @@ static void header(Canvas* c, const Pc* p, const char* title) {
     // page dots
     int shown = 0;
     for(int i = PAGES - 1; i >= 0; i--) {
-        if(!pc_page_shown(p, i)) continue;
-        int x = (cell ? 100 : 114) - 3 * shown++;
+        if(!pc_page_shown(p, pc_order[i])) continue;
+        int x = (cell ? 98 : 114) - 3 * shown++;
 #ifdef PC_COLOR
-        color_dot(c, x + 8, 5, i == p->page ? 1.5f : 0.7f, i == p->page ? BARTEXT : color_fade(BARTEXT, 0.6f));
+        color_dot(c, x + (cell ? 1 : 8), 5, pc_order[i] == p->page ? 1.5f : 0.7f, pc_order[i] == p->page ? BARTEXT : color_fade(BARTEXT, 0.6f));
 #else
-        if(i == p->page)
+        if(pc_order[i] == p->page)
             canvas_draw_box(c, x, 4, 3, 3);
         else
             canvas_draw_dot(c, x + 1, 5);
@@ -461,6 +469,38 @@ static void fit(Canvas* c, int x, int y, int width, const char* s) {
     canvas_draw_str(c, x, y, t);
 }
 
+void ui_fit(Canvas* c, int x, int y, int width, const char* s) {
+    if(canvas_string_width(c, s) <= width) {
+        canvas_draw_str(c, x, y, s);
+        return;
+    }
+    // Too long, so it ends with two dots
+    char t[40];
+    snprintf(t, sizeof(t), "%s", s);
+    size_t n = strlen(t);
+    if(n > sizeof(t) - 3) n = sizeof(t) - 3;
+    do {
+        while(n > 1 && t[n - 1] == ' ') n--;
+        memcpy(t + n, "..", 3);
+    } while(canvas_string_width(c, t) > width && --n > 1);
+    canvas_draw_str(c, x, y, t);
+}
+
+void ui_sign(Canvas* c, int x, int y) {
+#ifdef PC_COLOR
+    color_warning(c, x - 4, y, AMBER, RGB(0, 0, 0));
+    return;
+#endif
+    canvas_draw_line(c, x, y, x - 4, y + 6);
+    canvas_draw_line(c, x, y, x + 4, y + 6);
+    canvas_draw_line(c, x - 4, y + 6, x + 4, y + 6);
+    canvas_draw_line(c, x, y + 2, x, y + 4);
+}
+
+void ui_header(Canvas* c, const Pc* p, const char* title) {
+    header(c, p, title);
+}
+
 static const char* played(char* t, size_t n, int32_t mins) {
     if(mins >= 60)
         snprintf(t, n, "%ldh %ldm", (long)(mins / 60), (long)(mins % 60));
@@ -735,7 +775,13 @@ static const char* set_value(const Pc* p, int s, char* t, size_t n) {
         snprintf(t, n, "%d C", brake_limit(p, s == SetBrakeHot ? HeatHot : HeatCritical));
         return t;
     }
-    if(s == SetTurns || s == SetBrakes) return v == TURNS_BUZZ ? "On + buzz" : v ? "On" : "Off";
+    if(s >= SetZHealth && s <= SetZTired) { // the same numbers as in zomb.c
+        static const uint8_t low[] = {0, 80, 60, 40, 20}, high[] = {0, 25, 40, 55, 70};
+        if(!v) return "Off";
+        snprintf(t, n, "%d%%", s == SetZHealth ? low[v] : high[v]);
+        return t;
+    }
+    if(s == SetTurns || s == SetBrakes || s == SetZAlert) return v == TURNS_BUZZ ? "On + buzz" : v ? "On" : "Off";
     if(s == SetLean) return v == 3 ? "High" : v == 2 ? "Med" : v ? "Low" : "Off";
     if(s == SetShake) return v == SHAKE_FAST ? "Fast" : v == SHAKE_SLOW ? "Slow" : "Off";
     if(s < SetCpuTemp || s >= SetBoot) return v ? "On" : "Off";
@@ -765,9 +811,9 @@ static void page_settings(Canvas* c, const Pc* p) {
         "Dark screen",
 #endif
          "Temps in", "Auto-flip", "Warnings", "- Buzz", "- Flash", "- Message",
-        "- Red light", "- CPU temp", "- GPU temp", "- CPU use", "- GPU use", "Boot screen", "Game mode", "Speed in", "Shift light", "Codes return", "Low battery", "Tach shake", "Crash shake", "Coordinates", "Speed limit", "Screen saver", "Starts after", "Turn alerts", "Route opens map", "Brakes hot at", "Brakes critical", "Brake alerts", "Lean and bumps", "Cracked screen", "Fire on screen", "Water on screen", "Smoke and leaks", "Test warning", "Show it now"};
-    static const char* const folders[FOLDERS] = {"Screen", "PC and games", "BeamNG", "Warnings"};
-    static const char* const titles[FOLDERS + 1] = {"SETTINGS", "SCREEN", "PC", "BEAMNG", "WARNINGS"};
+        "- Red light", "- CPU temp", "- GPU temp", "- CPU use", "- GPU use", "Boot screen", "Game mode", "Speed in", "Shift light", "Codes return", "Low battery", "Tach shake", "Crash shake", "Coordinates", "Speed limit", "Screen saver", "Starts after", "Turn alerts", "Route opens map", "Brakes hot at", "Brakes critical", "Brake alerts", "Lean and bumps", "Cracked screen", "Fire on screen", "Water on screen", "Smoke and leaks", "Opens by itself", "Alerts", "- Health below", "- Hunger from", "- Thirst from", "- Tired from", "Tips", "Test warning", "Show it now"};
+    static const char* const folders[FOLDERS] = {"Screen", "PC and games", "BeamNG", "Zomboid", "PC warnings"};
+    static const char* const titles[FOLDERS + 1] = {"SETTINGS", "SCREEN", "PC", "BEAMNG", "ZOMBOID", "WARNINGS"};
     char t[40];
     uint8_t folder = p->folder <= FOLDERS ? p->folder : 0, rows = pc_rows(folder);
     int sel = p->set_sel < rows ? p->set_sel : rows - 1;
@@ -793,8 +839,8 @@ static void page_settings(Canvas* c, const Pc* p) {
         } else {
             folder_icon(c, 3, y + 1);
 #ifdef PC_COLOR // each one has its own picture and color
-            static const uint8_t pics[FOLDERS] = {PicScreen, PicGame, PicCar, IconWarn};
-            static const uint16_t hues[FOLDERS] = {LAMPBLUE, RGB(190, 130, 255), HOT, AMBER};
+            static const uint8_t pics[FOLDERS] = {PicScreen, PicGame, PicCar, PicForce, IconWarn};
+            static const uint16_t hues[FOLDERS] = {LAMPBLUE, RGB(190, 130, 255), HOT, GREEN, AMBER};
             canvas_set_color(c, ColorBlack);
             INK(c, row == sel ? BLACK : hues[row]);
             color_icon(c, pics[row], 3.5f, y + (row == 2 ? 0.8f : 0.3f), false);
@@ -817,8 +863,6 @@ static void page_settings(Canvas* c, const Pc* p) {
     } else if(folder && rows < 5) {
         back_icon(c, 86, 58);
         canvas_draw_str(c, 94, 62, "folders");
-    } else if(!folder) {
-        ok_hint(c, 62, "open");
     }
 }
 
@@ -1137,7 +1181,7 @@ static void page_low(Canvas* c, const Pc* p) {
 
 void pc_draw(Canvas* c, const Pc* p) {
     static void (*const pages[PAGES])(Canvas*, const Pc*) = {
-        page_dash, page_temps, page_system, page_graph, page_game, drive_draw, page_codes, page_info, page_settings, page_quit};
+        page_dash, page_temps, page_system, page_graph, page_game, drive_draw, page_codes, page_info, page_settings, page_quit, zomb_draw};
     canvas_clear(c);
     canvas_set_color(c, ColorBlack);
     if(p->update.state != UpdateOff)
