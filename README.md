@@ -345,6 +345,7 @@ To look for one right away, right-click the orange gauge near the clock and pick
 
 | Version | |
 |---|---|
+| **8.5** | The warning light at the top has its own room now |
 | **8.4** | A battery screen for laptops: time until it's full or empty, watts and health |
 | **8.3** | The Zomboid forecast is right now: it showed rain on too many days. Temperatures in °F there, unless you pick °C |
 | **8.2** | The time left while exercising in Zomboid is right now |

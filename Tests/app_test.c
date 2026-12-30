@@ -118,6 +118,7 @@ static void zombs(void){static Pc a;char n[20];zstart(&a);Zomb*z=&a.z;CK(a.page=
  feed(&a,"o,1,64,452,41,333,520,600,154,312,23,18");CK(pc_page_shown(&a,PAGE_LAPTOP));a.page=2;pc_turn(&a,1);CK(a.page==PAGE_LAPTOP&&a.laptop.change==18);a.frame=8;shot(&a,"zb0.pbm");pc_laptop_key(&a);shot(&a,"zb1.pbm");pc_laptop_key(&a);
  feed(&a,"o,2,37,123,187,192,520,600,154,312,72,-23");shot(&a,"zb2.pbm");pc_laptop_key(&a);shot(&a,"zb3.pbm");pc_laptop_key(&a);feed(&a,"o,4,80,-1,-1,416,520,600,154,-1,340,0");shot(&a,"zb4.pbm");feed(&a,"o,5,9,152,45,-1,-1,-1,-1,-1,5,-3");shot(&a,"zb5.pbm");
  crowd=1;for(int s=1;s<=5;s++)for(int h=0;h<2;h++)for(int m=0;m<2;m++){char b[80];sprintf(b,"o,%d,100,%d,%d,9999,9999,9999,999,9999,5999,-100",s,m?9999:-1,m?5999:-1);feed(&a,b);a.laptop.sheet=h;a.battery=m?100:NONE;a.frame=14;shot(&a,m?h?"zb7.pbm":"zb6.pbm":"zbx.pbm");}crowd=0;
+ {a.v[VDiskFull]=99;a.game.on=true;a.z.state=2;char n[20];const uint8_t pg[]={0,2,PAGE_LAPTOP,PAGE_LAPTOP,PAGE_GAME,PAGE_ZOMB,PAGE_CODES,PAGE_SETTINGS};crowd=1;for(int m=0;m<2;m++)for(int i=0;i<8;i++){a.battery=m?80:NONE;a.page=pg[i];a.laptop.sheet=i==3;a.frame=16;sprintf(n,"zd%d.pbm",m*8+i);shot(&a,n);a.game.on=i<4;}crowd=0;a.game.on=false;a.z.state=0;a.page=PAGE_LAPTOP;}
  a.laptop.sheet=0;feed(&a,"o,1,300,1");CK(a.laptop.state==0||a.laptop.percent==100);feed(&a,"o,0");CK(a.page==0&&!pc_page_shown(&a,PAGE_LAPTOP));feed(&a,"o,");feed(&a,"o,9,1,1,1,1,1,1,1,1,1,1");CK(!a.laptop.state);}
 }
 static void crowded(void){static Pc a;char n[20],b[200];zstart(&a);Zomb*z=&a.z;a.battery=100;

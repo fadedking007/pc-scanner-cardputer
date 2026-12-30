@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include "color.h"
 
-#define APP_VERSION "8.4"
+#define APP_VERSION "8.5"
 // How long the start-up screen stays, in tenths of a second, about. A bit longer with the line about temperatures.
 #define BOOT_FRAMES(p) ((p)->temps[0] ? 44 : 38)
 #define PAGES 12
