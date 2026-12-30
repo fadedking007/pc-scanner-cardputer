@@ -39,8 +39,8 @@ param([switch]$Background)
 
 $ErrorActionPreference = 'SilentlyContinue'
 $None = -1
-$version = '8.3'
-$appVersion = '8.3'   # the app that comes with it. It only changes when the app does
+$version = '8.4'
+$appVersion = '8.4'   # the app that comes with it. It only changes when the app does
 $source = 'https://raw.githubusercontent.com/fadedking007/pc-scanner-cardputer/main/'
 
 # Only one copy at a time
@@ -1039,6 +1039,86 @@ function Show($r, $status) {
 
 $logFile = Join-Path $PSScriptRoot 'PC_Scanner_log.txt'
 function Write-Log($text) { Add-Content -Path $logFile -Value ('{0:HH:mm:ss} {1}' -f (Get-Date), $text) }
+
+# ---------- the laptop's battery ----------
+
+# Desktops can have a battery too: the backup box they're plugged into. That isn't a laptop.
+function Test-Laptop {
+    try {
+        if ($cs.PCSystemType -eq 2) { return $true }
+        $types = @((Get-CimInstance Win32_SystemEnclosure).ChassisTypes)
+        return -not @($types | Where-Object { $_ -in 3, 4, 5, 6, 7, 13, 15, 16, 17, 23, 24, 35, 36 }).Count
+    } catch { return $true }
+}
+
+$script:laptop = $null       # not looked yet
+$script:cellExtra = $null
+$script:cell = @{ Plugged = $null; Rate = $null }
+
+# What Windows says about it, or nothing if there's no battery. Rate is in mW, and below 0 while it's draining.
+function Read-Cell {
+    if ($null -eq $script:laptop) {
+        $script:laptop = Test-Laptop
+        try { Add-Type -AssemblyName System.Windows.Forms } catch { }
+        try { [void][Windows.Devices.Power.Battery, Windows.Devices.Power, ContentType = WindowsRuntime]; $script:cellApi = $true } catch { $script:cellApi = $false }
+        $script:cellExtra = @{ Volts = -1; Cycles = -1; Next = 0 }
+    }
+    if (-not $script:laptop) { return $null }
+    $w = [Windows.Forms.SystemInformation]::PowerStatus
+    if (([int]$w.BatteryChargeStatus -band 128) -or $w.BatteryLifePercent -gt 1) { return $null }   # 128 is no battery
+    $c = @{ Percent = [int][math]::Round(100 * $w.BatteryLifePercent); Online = "$($w.PowerLineStatus)" -ne 'Offline'; Charging = [bool]([int]$w.BatteryChargeStatus -band 8)
+        Seconds = [int]$w.BatteryLifeRemaining; Rate = $null; Now = $null; Full = $null; Design = $null }
+    if ($script:cellApi) {
+        try {
+            $b = [Windows.Devices.Power.Battery]::AggregateBattery.GetReport()
+            $c.Rate = $b.ChargeRateInMilliwatts; $c.Now = $b.RemainingCapacityInMilliwattHours; $c.Full = $b.FullChargeCapacityInMilliwattHours; $c.Design = $b.DesignCapacityInMilliwattHours
+            if ("$($b.Status)" -eq 'Charging') { $c.Charging = $true }
+        } catch { $script:cellApi = $false; Write-Log "battery: $_" }
+    }
+    # These don't change fast, and not every laptop has them
+    $x = $script:cellExtra
+    if (--$x.Next -lt 0) {
+        $x.Next = 11
+        try { $x.Volts = [int](@(Get-CimInstance -Namespace root/wmi -ClassName BatteryStatus -ErrorAction Stop)[0].Voltage / 100) } catch { $x.Next = 100000 }
+        try { $x.Cycles = [int](@(Get-CimInstance -Namespace root/wmi -ClassName BatteryCycleCount -ErrorAction Stop)[0].CycleCount) } catch { }
+    }
+    $c.Volts = $x.Volts; $c.Cycles = $x.Cycles
+    return $c
+}
+
+# The line for the app: state, %, watts, minutes left, Wh in it, Wh when full, Wh when new, volts, cycles, minutes since the charger
+# went in or out, and how many % that was. States: 1 charging, 2 on battery, 3 full, 4 plugged in but not charging, 5 draining anyway.
+function Get-CellLine($c, [datetime]$now) {
+    if (-not $c) { return 'o,0' }
+    $s = $script:cell
+    # Some batteries count in percent instead of mWh. Those numbers mean nothing.
+    $real = $c.Full -gt 3000 -and $c.Now -ge 0
+    $rate = if ($null -ne $c.Rate -and [math]::Abs($c.Rate) -lt 400000) { [double]$c.Rate } else { $null }
+    $state = if (-not $c.Online) { 2 } elseif ($rate -lt -1000) { 5 } elseif ($c.Charging -and $c.Percent -lt 100) { 1 } elseif ($c.Percent -ge 98) { 3 } else { 4 }
+    if ($s.Plugged -ne $c.Online) { $s.Plugged = $c.Online; $s.Since = $now; $s.SincePercent = $c.Percent }
+    if ($s.State -ne $state) { $s.State = $state; $s.Began = $now; $s.BeganPercent = $c.Percent; $s.Rate = $null }
+    # The power jumps around, so the time left goes by the average of the last few minutes
+    if ($rate) {
+        if ($null -eq $s.Rate) { $s.Rate = $rate }
+        else { $s.Rate += ($rate - $s.Rate) * (1 - [math]::Exp(-($now - $s.Last).TotalSeconds / 120)) }
+    }
+    $s.Last = $now
+    $age = ($now - $s.Began).TotalMinutes; $moved = [math]::Abs($c.Percent - $s.BeganPercent)
+    $left = $null
+    if ($state -in 1, 2, 5) {
+        if ($real -and $s.Rate -and ($s.Rate -gt 0) -eq ($state -eq 1)) {
+            if ($age -ge 0.25) {
+                # Charging slows down near the end, so that last part counts for more
+                $left = if ($state -eq 1) { $top = 0.8 * $c.Full; 60 * ([math]::Max(0, $top - $c.Now) + 1.5 * [math]::Max(0, $c.Full - [math]::Max($top, $c.Now))) / $s.Rate } else { 60 * $c.Now / -$s.Rate }
+            }
+        } elseif ($moved -ge 2 -and $age -gt 1) { $left = $age / $moved * $(if ($state -eq 1) { 100 - $c.Percent } else { $c.Percent }) }
+        elseif ($state -eq 2 -and $c.Seconds -gt 0) { $left = $c.Seconds / 60 }
+    }
+    if ($null -eq $left -or $left -gt 5999) { $left = -1 }
+    $wh = { param($v) if ($real -and $v -gt 0) { [int][math]::Min(9999, $v / 100) } else { -1 } }
+    $watts = if ($rate) { [int][math]::Min(9999, [math]::Abs($rate) / 100) } else { -1 }
+    'o,' + (($state, $c.Percent, $watts, [int]$left, (& $wh $c.Now), (& $wh $c.Full), (& $wh $c.Design), [int]$c.Volts, [int]$c.Cycles, [int][math]::Min(5999, [math]::Floor(($now - $s.Since).TotalMinutes)), ($c.Percent - $s.SincePercent)) -join ',')
+}
 
 # ---------- game mode ----------
 
@@ -2257,6 +2337,7 @@ while (-not $script:stop) {
         $script:nameWant = $false
         $lines = @(('H,' + (Clean $cs.Name 20)), ('C,' + (Clean $cpuInfo.Name 26)), ('G,' + (Clean $card.Name 26)), (Get-TempLine), (Get-GpuLine)) + $lines
     }
+    if ($tick % 5 -eq 0 -or $lines.Count -gt 1) { try { $lines += Get-CellLine (Read-Cell) (Get-Date) } catch { if (-not $script:cellTold) { $script:cellTold = $true; Write-Log "battery: $_" } } }
     $idleLine = Get-IdleLine $tick
     if ($idleLine) { $lines += $idleLine }
     # Game news goes every 5 seconds, or right away when something changes

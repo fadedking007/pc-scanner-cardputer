@@ -114,6 +114,11 @@ static void zombs(void){static Pc a;char n[20];zstart(&a);Zomb*z=&a.z;CK(a.page=
  feed(&a,"R,901,72,81,74,33,41,120,Project Zomboid");feed(&a,"z,g,901,12345,1,99999,9999,100,999,999,999,99,999999,999999,9999,999,999,59999,99");for(int i=0;i<4;i++){char b[60];sprintf(b,"z,u,901,%d,9,10,Medium length n",i);feed(&a,b);}
  crowd=1;for(int m=0;m<2;m++){a.set[SetSpeed]=m*2;a.battery=m?100:NONE;for(int i=0;i<4;i++){a.game.sheet=i;sprintf(n,"zh%d.pbm",i);shot(&a,n);}}crowd=0;
  feed(&a,"R,902,5,81,74,33,41,120,Roblox");CK(recap_sheets(&a)==1);}
+ {static Pc a;zstart(&a);a.z.state=0;feed(&a,"M,0,");a.page=2;CK(!pc_page_shown(&a,PAGE_LAPTOP));pc_turn(&a,1);CK(a.page==PAGE_GRAPH);feed(&a,"o,0");CK(!pc_page_shown(&a,PAGE_LAPTOP));
+ feed(&a,"o,1,64,452,41,333,520,600,154,312,23,18");CK(pc_page_shown(&a,PAGE_LAPTOP));a.page=2;pc_turn(&a,1);CK(a.page==PAGE_LAPTOP&&a.laptop.change==18);a.frame=8;shot(&a,"zb0.pbm");pc_laptop_key(&a);shot(&a,"zb1.pbm");pc_laptop_key(&a);
+ feed(&a,"o,2,37,123,187,192,520,600,154,312,72,-23");shot(&a,"zb2.pbm");pc_laptop_key(&a);shot(&a,"zb3.pbm");pc_laptop_key(&a);feed(&a,"o,4,80,-1,-1,416,520,600,154,-1,340,0");shot(&a,"zb4.pbm");feed(&a,"o,5,9,152,45,-1,-1,-1,-1,-1,5,-3");shot(&a,"zb5.pbm");
+ crowd=1;for(int s=1;s<=5;s++)for(int h=0;h<2;h++)for(int m=0;m<2;m++){char b[80];sprintf(b,"o,%d,100,%d,%d,9999,9999,9999,999,9999,5999,-100",s,m?9999:-1,m?5999:-1);feed(&a,b);a.laptop.sheet=h;a.battery=m?100:NONE;a.frame=14;shot(&a,m?h?"zb7.pbm":"zb6.pbm":"zbx.pbm");}crowd=0;
+ a.laptop.sheet=0;feed(&a,"o,1,300,1");CK(a.laptop.state==0||a.laptop.percent==100);feed(&a,"o,0");CK(a.page==0&&!pc_page_shown(&a,PAGE_LAPTOP));feed(&a,"o,");feed(&a,"o,9,1,1,1,1,1,1,1,1,1,1");CK(!a.laptop.state);}
 }
 static void crowded(void){static Pc a;char n[20],b[200];zstart(&a);Zomb*z=&a.z;a.battery=100;
  feed(&a,"z,s,100,100,100,100,100,100,100,100,100,100,100,100,411,1488,500");feed(&a,"z,l,99999,12345,1439,360000");feed(&a,"z,m,444444444444444444444444");

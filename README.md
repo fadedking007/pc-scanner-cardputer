@@ -111,10 +111,11 @@ Windows may warn you about the file, because it isn't signed. If you're happy to
 | `esc` or `Del` | Back |
 | `1` to `8` | Jump to a screen |
 | `B` / `Z` / `P` | BeamNG, Zomboid or PC screens |
+| `L` | Laptop battery |
 | `S` | Sound packs |
 | `C` | Colors |
 | `V` | Map style |
-| `0` | Battery |
+| `0` | The Cardputer's battery |
 | `M` `-` `=` | Mute, volume |
 | `[` `]` | Brightness |
 | `H` | Shows the keys on the screen |
@@ -263,6 +264,19 @@ It's new, and has only been tried a little in the real game so far. Please [say 
 
 Many laptops turn the graphics card off when nothing needs it. Then it has no temperature, so you see that it's asleep, with the last temperature and use from when it was on.
 
+### Laptop battery
+
+![The battery filling up, with the time until it's full, and its health](Pictures/laptop.webp)
+
+On a laptop there's one more screen, right after **System**. Press right until you see it or press `L`. Press Enter for the second half.
+
+- How full it is, about how long until it's full or empty, and how many watts go in or out.
+- How healthy the battery is, how much it holds compared to when it was new, and its charge cycles or voltage.
+- How long it's been plugged in or unplugged, and how much it gained or lost since.
+- It also tells you when it's plugged in but not charging, or when the charger is too weak to keep up.
+
+The time left is an estimate. It goes by the last few minutes, so it changes when you start a game. Not every laptop shares everything, and what's missing is left out. A desktop doesn't get this screen.
+
 ### Real temperatures
 
 Windows doesn't let normal programs read the CPU's own sensor. On many desktops, the one it does share is made up and never changes. PC Scanner spots those, and says "no temp" instead of showing a wrong number.
@@ -331,6 +345,7 @@ To look for one right away, right-click the orange gauge near the clock and pick
 
 | Version | |
 |---|---|
+| **8.4** | A battery screen for laptops: time until it's full or empty, watts and health |
 | **8.3** | The Zomboid forecast is right now: it showed rain on too many days. Temperatures in °F there, unless you pick °C |
 | **8.2** | The time left while exercising in Zomboid is right now |
 | **8.1** | Smart Swap for Zomboid: jumps to what matters and flashes the light. Zombies killed and more on the GG screen |

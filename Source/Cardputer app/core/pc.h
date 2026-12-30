@@ -5,10 +5,10 @@
 #include <stdint.h>
 #include "color.h"
 
-#define APP_VERSION "8.3"
+#define APP_VERSION "8.4"
 // How long the start-up screen stays, in tenths of a second, about. A bit longer with the line about temperatures.
 #define BOOT_FRAMES(p) ((p)->temps[0] ? 44 : 38)
-#define PAGES 11
+#define PAGES 12
 #define PAGE_GRAPH 3
 #define PAGE_GAME 4
 #define PAGE_DRIVE 5
@@ -24,6 +24,7 @@
 #define PAGE_CODES 6
 #define PAGE_SETTINGS 8
 #define PAGE_QUIT 9
+#define PAGE_LAPTOP 11 // comes after the one for the system, and only on laptops
 #define PAGE_ZOMB 10 // comes after the one for BeamNG, see pc_order
 #define VIEW_BRAKES 7
 #define DRIVE_VIEWS 8
@@ -443,6 +444,17 @@ typedef struct {
 
 typedef enum { ZOff, ZWaiting, ZLive, ZPaused, ZDead } ZState;
 typedef enum { ZvHome, ZvBody, ZvDoing, ZvWeather, ZvMap, ZvSkills, ZvList, Z_VIEWS } ZView;
+// The laptop's battery, in the order of the "o" line. -1 is unknown.
+typedef enum { LapNone, LapCharging, LapOut, LapFull, LapHolding, LapWeak } LapState; // plugged in but not charging, or not enough
+typedef struct {
+    uint8_t state;
+    int8_t percent;
+    int16_t watts, left; // tenths of a watt, minutes until it's full or empty
+    int16_t now, full, design, volts, cycles; // tenths of a Wh and of a volt
+    int16_t mins, change; // since the charger went in or out, and how many % that was
+    uint8_t sheet;
+} Laptop;
+
 // What happened in the game, for the recap. In the order of the "z,g" line.
 #define Z_UPS 4
 typedef struct {
@@ -529,6 +541,7 @@ typedef struct {
     Game game;
     Trip trip;
     ZombTrip zt;
+    Laptop laptop;
     Update update;
     int8_t battery; // % left in the Flipper, or NONE while it's plugged in
     uint8_t low_step; // 1 once warned at 10%, 2 at 5%
@@ -770,6 +783,7 @@ void zomb_draw(Canvas* c, const Pc* p);
 // Cuts a line off at the edges of the screen. Returns false if nothing is left.
 bool map_cut(float* x1, float* y1, float* x2, float* y2);
 // From ui.c
+void pc_laptop_key(Pc* p); // the other half of the page
 void ui_header(Canvas* c, const Pc* p, const char* title);
 void ui_right(Canvas* c, int x, int y, const char* s);
 void ui_mid(Canvas* c, int x, int y, const char* s);

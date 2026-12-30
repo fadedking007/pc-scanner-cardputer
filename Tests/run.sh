@@ -12,5 +12,5 @@ for t in mod nav land zomboid; do python3 "$here/${t}_test.py" && echo "$t test:
 for f in PC_Scanner Installer Install_Cardputer; do
     F="$here/../Files/$f.ps1" pwsh -NoProfile -Command '$e=$null;$t=$null;[void][Management.Automation.Language.Parser]::ParseFile($env:F,[ref]$t,[ref]$e);"$(Split-Path $env:F -Leaf): $($e.Count) syntax errors"'
 done
-for t in cable card port force dent zomboid version temp route installer; do pwsh -NoProfile -File "$here/${t}_test.ps1" || code=1; done
+for t in cable card port force dent battery zomboid version temp route installer; do pwsh -NoProfile -File "$here/${t}_test.ps1" || code=1; done
 exit $code

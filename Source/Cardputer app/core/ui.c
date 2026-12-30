@@ -414,6 +414,85 @@ static void page_system(Canvas* c, const Pc* p) {
     }
 }
 
+// "1h 5m", or "12 min" when it's less than an hour
+static const char* minutes(char* t, size_t n, int32_t m) {
+    if(m < 60)
+        snprintf(t, n, "%ld min", (long)m);
+    else
+        snprintf(t, n, "%ldh %ldm", (long)m / 60, (long)m % 60);
+    return t;
+}
+
+// The laptop's battery. It's only there if the PC has one.
+static void page_laptop(Canvas* c, const Pc* p) {
+    const Laptop* l = &p->laptop;
+    char t[40], a[16];
+    header(c, p, "LAPTOP");
+    if(!pc_tip(p)) {
+#ifdef PC_COLOR
+        INK(c, BARTEXT);
+#else
+        canvas_set_color(c, ColorWhite);
+#endif
+        canvas_draw_str(c, 50, 9, l->sheet ? "2/2" : "1/2");
+        canvas_set_color(c, ColorBlack);
+        PLAIN(c);
+    }
+    const bool plugged = l->state != LapOut;
+    if(!l->sheet) {
+        // A big battery that fills up while it charges
+        INK(c, l->percent <= 10 ? RED : l->percent <= 25 ? AMBER : GREEN);
+        int full = 50 * l->percent / 100, fill = full;
+        if(l->state == LapCharging) fill += (int)(p->frame / 2 % 8) * (50 - full) / 7;
+        if(full) canvas_draw_box(c, 5, 18, full, 16);
+        for(int x = full; x < fill; x += 2) canvas_draw_line(c, 5 + x, 18, 5 + x, 33);
+        PLAIN(c);
+        canvas_draw_rframe(c, 2, 15, 56, 22, 3);
+        canvas_draw_box(c, 58, 21, 3, 10);
+        canvas_set_font(c, FontBigNumbers);
+        snprintf(t, sizeof(t), "%d", l->percent);
+        const int w = canvas_string_width(c, t);
+        canvas_draw_str(c, 70, 33, t);
+        canvas_set_font(c, FontPrimary);
+        canvas_draw_str(c, 72 + w, 33, "%");
+        if(l->state == LapFull)
+            snprintf(t, sizeof(t), "Fully charged");
+        else if(l->state == LapHolding)
+            snprintf(t, sizeof(t), "Not charging");
+        else if(l->left < 0)
+            snprintf(t, sizeof(t), "Working out the time...");
+        else
+            snprintf(t, sizeof(t), l->state == LapCharging ? "Full in about %s" : "About %s left", minutes(a, sizeof(a), l->left));
+        ui_mid(c, 64, 49, t);
+        canvas_set_font(c, FontSecondary);
+        static const char* const names[] = {"", "Charging", "On battery", "Plugged in", "Plugged in", "Weak charger"};
+        INK(c, l->state == LapWeak ? AMBER : GREY);
+        t[0] = 0;
+        if(l->watts > 0) snprintf(t, sizeof(t), "%d.%d W", l->watts / 10, l->watts % 10);
+        ui_right(c, 127, 61, t);
+        const int room = 124 - canvas_string_width(c, t);
+        snprintf(t, sizeof(t), "%s %s", names[l->state], minutes(a, sizeof(a), l->mins));
+        ui_fit(c, 1, 61, room, t);
+        PLAIN(c);
+        return;
+    }
+    int y = 20;
+#define ROW(ok, name, ...) \
+    if((ok) && y <= 60) { \
+        canvas_draw_str(c, 1, y, name); \
+        snprintf(t, sizeof(t), __VA_ARGS__); \
+        ui_right(c, 127, y, t); \
+        y += 10; \
+    }
+    ROW(l->design > 0 && l->full > 0, "Health", "%ld%%", l->full >= l->design ? 100L : l->full * 100L / l->design)
+    ROW(l->full > 0, "Holds", l->design > 0 ? "%d.%d of %d.%d Wh" : "%d.%d Wh", l->full / 10, l->full % 10, l->design / 10, l->design % 10)
+    ROW(l->now >= 0, "In it now", "%d.%d Wh", l->now / 10, l->now % 10)
+    ROW(true, plugged ? "Plugged in" : "Unplugged", "%s%d%% in %s", l->change > 0 ? "+" : "", l->change, minutes(a, sizeof(a), l->mins))
+    ROW(l->cycles > 0, "Charge cycles", "%d", l->cycles)
+    ROW(l->volts > 0, "Voltage", "%d.%d V", l->volts / 10, l->volts % 10)
+#undef ROW
+}
+
 static void page_graph(Canvas* c, const Pc* p) {
     static const char* const names[] = {"CPU %", "GPU %", "CPU TEMP", "GPU TEMP"};
     char t[40];
@@ -1187,7 +1266,7 @@ static void page_low(Canvas* c, const Pc* p) {
 
 void pc_draw(Canvas* c, const Pc* p) {
     static void (*const pages[PAGES])(Canvas*, const Pc*) = {
-        page_dash, page_temps, page_system, page_graph, page_game, drive_draw, page_codes, page_info, page_settings, page_quit, zomb_draw};
+        page_dash, page_temps, page_system, page_graph, page_game, drive_draw, page_codes, page_info, page_settings, page_quit, zomb_draw, page_laptop};
     canvas_clear(c);
     canvas_set_color(c, ColorBlack);
     if(p->update.state != UpdateOff)

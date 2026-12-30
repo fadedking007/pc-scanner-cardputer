@@ -12,7 +12,7 @@ function Find-Card {
     return $null
 }
 
-$build = 22   # goes up with every new version for the Cardputer
+$build = 23   # goes up with every new version for the Cardputer
 
 # The build of PC Scanner that's on it, 1 for the first one, or nothing if it has something else
 function Get-CardBuild([string]$name) {

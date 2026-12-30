@@ -27,7 +27,8 @@ THE KEYS
   S                    sound packs (T: blinker, X: extra sounds, E: listen)
   C                    colors
   V                    map style (BeamNG)
-  0                    battery
+  0                    this battery
+  L                    the laptop's battery
   M  -  =              mute, volume
   [  ]                 brightness
   H                    this list

@@ -205,6 +205,33 @@ bool pc_parse(Pc* p, char* line) {
     case 'f':
         fx_line(p, s);
         return false;
+    case 'o': { // the laptop's battery
+        int32_t b[11];
+        for(int i = 0; i < 11; i++) {
+            if(!pc_read_int(&s, &b[i])) return false;
+            if(b[i] < -100 || b[i] > 32000) b[i] = -1;
+            if(!i && b[0] <= 0) break;
+            if(*s == ',') s++;
+        }
+        Laptop* l = &p->laptop;
+        if(b[0] <= 0 || b[0] > LapWeak || b[1] < 0 || b[1] > 100) {
+            l->state = LapNone;
+            if(p->page == PAGE_LAPTOP) p->page = 0;
+            return false;
+        }
+        l->state = b[0];
+        l->percent = b[1];
+        l->watts = b[2];
+        l->left = b[3];
+        l->now = b[4];
+        l->full = b[5];
+        l->design = b[6];
+        l->volts = b[7];
+        l->cycles = b[8];
+        l->mins = b[9] < 0 ? 0 : b[9];
+        l->change = b[10];
+        return false;
+    }
     case 'z':
         zomb_line(p, s);
         return false;
@@ -340,9 +367,14 @@ bool pc_close(Pc* p) {
     return true;
 }
 
+void pc_laptop_key(Pc* p) {
+    p->laptop.sheet = !p->laptop.sheet;
+}
+
 bool pc_page_shown(const Pc* p, uint8_t page) {
     if(page == PAGE_GAME) return p->game.on || p->game.recap;
     if(page == PAGE_ZOMB) return p->z.state != ZOff;
+    if(page == PAGE_LAPTOP) return p->laptop.state != LapNone;
     return page != PAGE_DRIVE || p->drive.state != DriveClosed;
 }
 
@@ -373,7 +405,7 @@ void pc_offer(Pc* p) {
     p->job = JobConfirm;
 }
 
-const uint8_t pc_order[PAGES] = {0, 1, 2, PAGE_GRAPH, PAGE_GAME, PAGE_DRIVE, PAGE_ZOMB, PAGE_CODES, 7, PAGE_SETTINGS, PAGE_QUIT};
+const uint8_t pc_order[PAGES] = {0, 1, 2, PAGE_LAPTOP, PAGE_GRAPH, PAGE_GAME, PAGE_DRIVE, PAGE_ZOMB, PAGE_CODES, 7, PAGE_SETTINGS, PAGE_QUIT};
 
 const char* pc_wants(const Pc* p) {
     static char say[24];

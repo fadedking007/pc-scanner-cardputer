@@ -26,7 +26,7 @@
 #define FRAME_MS 100
 #define LOST_MS 6000
 #define LINE_MAX 240
-#define BUILD 22 // goes up when only this version changes, so that its installer knows
+#define BUILD 23 // goes up when only this version changes, so that its installer knows
 
 // The same words as on the Flipper, for the shared key handling
 typedef enum { InputKeyUp, InputKeyDown, InputKeyRight, InputKeyLeft, InputKeyOk, InputKeyBack } InputKey;
@@ -158,7 +158,7 @@ static void draw_help(void) {
         const char* what;
     } all[2][5] = {
         {{{";", ".", ",", "/"}, "arrows"}, {{"Enter"}, "OK, hold to clear"}, {{"esc", "Del"}, "back"}, {{"1", "8"}, "go to a screen"}, {{"B", "P"}, "BeamNG or PC"}},
-        {{{"S", "M"}, "sounds, mute"}, {{"C"}, "colors"}, {{"V"}, "map style"}, {{"0"}, "battery"}, {{"-", "=", "[", "]"}, "volume, light"}}};
+        {{{"S", "M"}, "sounds, mute"}, {{"C", "V"}, "colors, map"}, {{"L"}, "laptop battery"}, {{"0"}, "this battery"}, {{"-", "=", "[", "]"}, "volume, light"}}};
     px_box(0, 0, SCREEN_W, SCREEN_H, theme.back);
     px_title("KEYS", help_page ? "2 of 2" : "1 of 2,  H for more");
     for(int i = 0; i < 5; i++) {
@@ -371,12 +371,12 @@ static bool extra_key(int k) {
             p->page = pages[k - '1'];
         p->folder = 0;
         p->touched = p->frame;
-    } else if(p->live && (k == 'b' || k == 'p' || k == 'z')) {
-        uint8_t to = k == 'b' ? PAGE_DRIVE : k == 'z' ? PAGE_ZOMB : 0;
+    } else if(p->live && (k == 'b' || k == 'p' || k == 'z' || k == 'l')) {
+        uint8_t to = k == 'b' ? PAGE_DRIVE : k == 'z' ? PAGE_ZOMB : k == 'l' ? PAGE_LAPTOP : 0;
         if(pc_page_shown(p, to))
             p->page = to;
         else
-            say(k == 'z' ? "Zomboid isn't open" : "BeamNG isn't open");
+            say(k == 'l' ? "No laptop battery" : k == 'z' ? "Zomboid isn't open" : "BeamNG isn't open");
     } else
         return false;
     return true;
