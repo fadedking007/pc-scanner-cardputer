@@ -64,10 +64,18 @@ Remove-Item -LiteralPath $zip
 $a = $code.IndexOf('function Send-Parts('); $b = $code.IndexOf('# Looks for a new version from Flippy', $a)
 . ([scriptblock]::Create($code.Substring($a, $b - $a)))
 function Send-Line($link, $body) { $script:lines += $body }
-$partsFile = Join-Path $PSScriptRoot '../Files/pc_scanner_parts.txt'; $doneFile = Join-Path ([IO.Path]::GetTempPath()) 'pcs_installed.txt'
+$partsFiles = @{ Flipper = Join-Path $PSScriptRoot '../Files/pc_scanner_parts.txt'; Cardputer = Join-Path $PSScriptRoot '../Files/pc_scanner_card_parts.txt' }; $script:app = $null
+function Get-Kind { if ($script:app) { 'Cardputer' } else { 'Flipper' } }
+$doneFile = Join-Path ([IO.Path]::GetTempPath()) 'pcs_installed.txt'
 [IO.File]::WriteAllText($doneFile, "PC program`r`nBeamNG mod`r`n"); $script:lines = @(); Send-Parts 1; $n = $script:lines.Count
 $ok = $n -gt 8 -and $n -le 20 -and $script:lines[0] -eq "U,0,$n,PC program,0,0" -and $script:lines[1] -eq "U,1,$n,BeamNG mod,0,0" -and @($script:lines -match '^U,\d+,\d+,(?:[\w.]+,\d+,\d+|PC program,0,0|BeamNG mod,0,0)$').Count -eq $n -and -not (Test-Path -LiteralPath $doneFile)
 "{0}: the list of files goes along -> {1} lines" -f $(if ($ok) { 'ok  ' } else { $bad++; 'FAIL' }), $n
 $script:lines = @(); Send-Parts 1; $ok = $script:lines.Count -eq $n - 2
 "{0}: what was done on the PC is only told once -> {1} lines" -f $(if ($ok) { 'ok  ' } else { $bad++; 'FAIL' }), $script:lines.Count
+# The Cardputer has its own files, and the app before 8.6 has room for 24
+foreach ($t in @('8.6', 31), @('8.5', 24)) {
+    $script:app = @{ Api = 900; Version = $t[0] }; [IO.File]::WriteAllText($doneFile, "PC program`r`nBeamNG mod`r`nZomboid mod`r`n"); $script:lines = @(); Send-Parts 1; $n = $script:lines.Count
+    $ok = $n -eq $t[1] -and $script:lines[2] -eq "U,2,$n,Zomboid mod,0,0" -and @($script:lines -match 'app_main\.c').Count -eq 1 -and @($script:lines -match 'font\.h').Count -eq 1 -and -not @($script:lines -match 'ble_serial').Count
+    "{0}: the Cardputer's own files, version {1} -> {2} lines" -f $(if ($ok) { 'ok  ' } else { $bad++; 'FAIL' }), $t[0], $n
+}
 if ($bad) { exit 1 }

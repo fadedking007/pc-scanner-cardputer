@@ -39,8 +39,8 @@ param([switch]$Background)
 
 $ErrorActionPreference = 'SilentlyContinue'
 $None = -1
-$version = '8.5'
-$appVersion = '8.5'   # the app that comes with it. It only changes when the app does
+$version = '8.6'
+$appVersion = '8.6'   # the app that comes with it. It only changes when the app does
 $source = 'https://raw.githubusercontent.com/fadedking007/pc-scanner-cardputer/main/'
 
 # Only one copy at a time
@@ -367,10 +367,12 @@ function Send-Update($link, [byte[]]$bytes) {
 
 # Tells the Flipper which files are in the new version, so that it can show what changes. First come the
 # things that were just updated on this PC, which the installer left a note about.
-$partsFile = Join-Path $PSScriptRoot 'pc_scanner_parts.txt'
+$partsFiles = @{ Flipper = Join-Path $PSScriptRoot 'pc_scanner_parts.txt'; Cardputer = Join-Path $PSScriptRoot 'pc_scanner_card_parts.txt' }
 $doneFile = Join-Path $PSScriptRoot 'installed.txt'
 
 function Send-Parts($link) {
+    $kind = Get-Kind
+    $partsFile = $partsFiles[$kind]
     if (-not (Test-Path -LiteralPath $partsFile)) { return }
     $rows = @()
     if (Test-Path -LiteralPath $doneFile) {
@@ -378,8 +380,12 @@ function Send-Parts($link) {
         Remove-Item -LiteralPath $doneFile
     }
     $rows += @([IO.File]::ReadAllLines($partsFile) | Where-Object { $_ -match '^[\w.]{1,19},\d{1,6},\d{1,5}$' })
-    if ($rows.Count -gt 20) { $rows = @($rows | Where-Object { $_ -notmatch '^icon' }) }   # the most it can show
-    if ($rows.Count -gt 20) { return }
+    # The most it can show. If there are more, the smallest ones are left out.
+    $most = if ($kind -eq 'Flipper') { 20 } elseif ([version]$script:app.Version -ge [version]'8.6') { 31 } else { 24 }
+    if ($rows.Count -gt $most) {
+        $keep = @($rows | Sort-Object { $size = [int]$_.Split(',')[1]; if ($size) { $size } else { [int]::MaxValue } } -Descending | Select-Object -First $most)
+        $rows = @($rows | Where-Object { $_ -in $keep })
+    }
     for ($i = 0; $i -lt $rows.Count; $i++) {
         Send-Line $link "U,$i,$($rows.Count),$($rows[$i])"
         Start-Sleep -Milliseconds 15   # the cable is faster than the Flipper can read
@@ -586,7 +592,7 @@ function Step-Update($link) {
     if (-not $file) { return }
     if (Test-Path -LiteralPath $agreedFile) { Remove-Item -LiteralPath $agreedFile }
     $kind = Get-Kind
-    if ($kind -eq 'Flipper') { Send-Parts $link }
+    Send-Parts $link
     $answer = Send-Update $link ([IO.File]::ReadAllBytes($file))
     Write-Log "updating the $kind app: $answer"
     if ($answer -eq 'ok') { $script:app = $null; Show-Note "Your $kind has version $appVersion now" }

@@ -337,7 +337,7 @@ Nearly everything can be changed or turned off on the Cardputer itself:
 
 ![An update on the Cardputer](Pictures/update.webp)
 
-PC Scanner checks this page for a new version every time your Cardputer connects with the cable, and once a day if it stays connected or uses Bluetooth. When there is one, your Cardputer asks if you want it. Say yes and it updates the PC program, the mods and the Cardputer. Your settings stay. Restart the game afterwards if it was open.
+PC Scanner checks this page for a new version every time your Cardputer connects with the cable, and once a day if it stays connected or uses Bluetooth. When there is one, your Cardputer asks if you want it. Say yes and it updates the PC program, the mods and the Cardputer. It shows every file as it goes by, with whether it changed, and how far along it is. Your settings stay. Restart the game afterwards if it was open.
 
 To look for one right away, right-click the orange gauge near the clock and pick **Check for updates now**. Nothing is installed without asking. To turn that off, untick **Check by itself when plugged in** in the same menu.
 
@@ -345,6 +345,7 @@ To look for one right away, right-click the orange gauge near the clock and pick
 
 | Version | |
 |---|---|
+| **8.6** | Updates show every file and how far along it is, like on the Flipper |
 | **8.5** | The warning light at the top has its own room now |
 | **8.4** | A battery screen for laptops: time until it's full or empty, watts and health |
 | **8.3** | The Zomboid forecast is right now: it showed rain on too many days. Temperatures in °F there, unless you pick °C |

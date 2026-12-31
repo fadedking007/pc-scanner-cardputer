@@ -48,7 +48,7 @@ function Install-Program {
     [void](New-Item -ItemType Directory -Force $program)
     Copy-Item (Join-Path $here 'PC_Scanner.ps1') $program -Force
     # The PC program uses these to keep the Cardputer and the Flipper up to date
-    foreach ($name in @($builds.Values) + 'pc_scanner_parts.txt' + 'pc_scanner_cardputer.bin') { Copy-Item (Join-Path $here $name) $program -Force }
+    foreach ($name in @($builds.Values) + 'pc_scanner_parts.txt' + 'pc_scanner_card_parts.txt' + 'pc_scanner_cardputer.bin') { Copy-Item (Join-Path $here $name) $program -Force }
     # The app for the real temperatures. It does nothing until you turn it on.
     if (Test-Path -LiteralPath (Join-Path $here 'Temps')) {
         $temps = Join-Path $program 'Temps'
@@ -366,7 +366,7 @@ function Remove-All {
         if ((Test-Path -LiteralPath $temps) -and -not (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'PC Scanner Temps'))) { Remove-Item -LiteralPath $temps -Recurse -Force }
         $extra = Join-Path $program 'update'
         if (Test-Path -LiteralPath $extra) { Remove-Item -LiteralPath $extra -Recurse -Force }
-        foreach ($n in @('PC_Scanner.ps1', 'PC_Scanner_log.txt', 'link.txt', 'updating.txt', 'no_update_checks.txt', 'installed.txt', 'temp_tip.txt', 'gpu_last.txt', 'zomboid_mod.txt', 'pc_scanner_parts.txt', 'pc_scanner_cardputer.bin') + $builds.Values) {
+        foreach ($n in @('PC_Scanner.ps1', 'PC_Scanner_log.txt', 'link.txt', 'updating.txt', 'no_update_checks.txt', 'installed.txt', 'temp_tip.txt', 'gpu_last.txt', 'zomboid_mod.txt', 'pc_scanner_parts.txt', 'pc_scanner_card_parts.txt', 'pc_scanner_cardputer.bin') + $builds.Values) {
             $f = Join-Path $program $n
             if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f }
         }

@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include "color.h"
 
-#define APP_VERSION "8.5"
+#define APP_VERSION "8.6"
 // How long the start-up screen stays, in tenths of a second, about. A bit longer with the line about temperatures.
 #define BOOT_FRAMES(p) ((p)->temps[0] ? 44 : 38)
 #define PAGES 12
@@ -149,7 +149,11 @@ typedef enum {
     UpdateFailed,
 } UpdateState;
 
+#ifdef PC_COLOR
+#define PARTS 31 // 28 files and 3 things on the PC. More than 31 needs more than one number for "have".
+#else
 #define PARTS 24
+#endif
 
 typedef struct {
     char name[20];

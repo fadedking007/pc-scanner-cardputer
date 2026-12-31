@@ -336,11 +336,11 @@ int main(int ac,char**av){theme_pick(getenv("THEME")?atoi(getenv("THEME")):0);if
  for(int k=0;k<=70;k++){u->got=k*1000;a.frame++;shot(&a,"pz.pbm");if(k==0)shot(&a,"p0.pbm");if(k==12)shot(&a,"p1.pbm");if(k==40)shot(&a,"p2.pbm");}
  u->state=UpdateChecking;shot(&a,"p3.pbm");u->state=UpdateDone;shot(&a,"p4.pbm");u->state=UpdateFailed;shot(&a,"p5.pbm");u->state=UpdateReceiving;u->have=1;shot(&a,"p6.pbm");
  if(getenv("VIDEO")){ // frames for a preview, 20 a second
-  FILE*f=fopen("/tmp/oldparts.txt","r");int fr=0;char nm[40],list[20][60];int c=0;while(c<18&&fgets(list[c],60,f)){list[c][strcspn(list[c],"\r\n")]=0;c++;}fclose(f);
+  FILE*f=fopen("/tmp/oldcardparts.txt","r");int fr=0;char nm[40],list[31][60];int c=0;while(c<28&&fgets(list[c],60,f)){list[c][strcspn(list[c],"\r\n")]=0;c++;}fclose(f);
   #define FR(k) do{for(int q=0;q<(k);q++){a.frame=50+fr/2;sprintf(nm,"/tmp/vid/%04d.pbm",fr++);shot(&a,nm);}}while(0)
   pc_init(&a);a.set[SetBoot]=0;feed(&a,"H,GAMING-PC");feed(&a,"C,Intel Core i5-12500H");feed(&a,"G,NVIDIA RTX 3050 Ti Laptop");rd(&a,45,60,60,70,1);a.frame=50;FR(20);a.fix=FixUpdate;a.job=JobConfirm;strcpy(a.offer,APP_VERSION);FR(50);a.job=JobIdle;
   feed(&a,"U,0,1,x,0,0");for(int i=0;i<c+2;i++){sprintf(b,"U,%d,%d,%s",i,c+2,i==0?"PC program,0,0":i==1?"BeamNG mod,0,0":list[i-2]);feed(&a,b);}
-  feed(&a,"W,75000,00000000000000000000000000000000");for(int k=0;k<300;k++){u->got=75000*k/300;FR(1);}u->got=75000;u->state=UpdateChecking;FR(24);u->state=UpdateDone;FR(50);u->state=UpdateOff;a.set[SetBoot]=1;a.booting=true;a.boot_frame=50+fr/2;FR(66);a.booting=false;a.needle[0]=45;a.needle[1]=60;FR(24);}
+  feed(&a,"W,875000,00000000000000000000000000000000");for(int k=0;k<300;k++){u->got=875000*k/300;FR(1);}u->got=875000;u->state=UpdateChecking;FR(24);u->state=UpdateDone;FR(50);u->state=UpdateOff;a.set[SetBoot]=1;a.booting=true;a.boot_frame=50+fr/2;FR(66);a.booting=false;a.needle[0]=45;a.needle[1]=60;FR(24);}
  }
  {static Pc a;pc_init(&a);a.set[SetBoot]=0;a.frame=50; // every page, with small and big numbers
   static const char*rows[]={"S,45,81,97,74,62,99,159,12,71,4300,210,3890,74,31,40,55,1530,88,214","S,100,115,100,110,100,1279,1280,100,100,999999,999999,5900,450,239,240,100,99999,100,999","S,0,-1,0,-1,1,1,80,0,1,0,0,-1,-1,-1,-1,-1,0,-1,1"};

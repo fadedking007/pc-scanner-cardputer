@@ -19,7 +19,7 @@ Check 'without BeamNG it skips the mod' ($said -match 'SKIPPED\s+BeamNG mod')
 Check 'nothing failed' ($said -notmatch 'FAILED')
 [void](New-Item -ItemType Directory -Force $mods)
 $said = Run @{ Pc = $true; BeamNG = $true }
-foreach ($n in 'PC_Scanner.ps1', 'pc_scanner_cardputer.bin', 'pc_scanner_momentum.fap', 'pc_scanner_parts.txt', 'Temps/PC Scanner Temps.exe') { Check "$n is there" (Test-Path (Join-Path $dir $n)) }
+foreach ($n in 'PC_Scanner.ps1', 'pc_scanner_cardputer.bin', 'pc_scanner_momentum.fap', 'pc_scanner_parts.txt', 'pc_scanner_card_parts.txt', 'Temps/PC Scanner Temps.exe') { Check "$n is there" (Test-Path (Join-Path $dir $n)) }
 Check 'the mod is there' (Test-Path "$mods/pc_scanner_dash.zip")
 [IO.File]::WriteAllText("$dir/pc_scanner_cardputer.bin", 'old'); [IO.File]::WriteAllText("$dir/BeamNG_drives.txt", 'mine'); Remove-Item "$mods/pc_scanner_dash.zip"
 $said = Run @{ Pc = $true; BeamNG = $true; Update = $true }
